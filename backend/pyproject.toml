@@ -1,0 +1,36 @@
+[project]
+name = "dineeasy"
+version = "0.1.0"
+description = "A Smart Restaurant Management System"
+authors = [
+    {name = "Anindya Kabbya Biswas",email = "anindyakabbyabiswas@gmail.com"}
+]
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi[all] (>=0.116.1,<0.117.0)",
+    "uvicorn[standard] (>=0.35.0,<0.36.0)",
+    "python-multipart (>=0.0.20,<0.0.21)",
+    "passlib[bcrypt] (>=1.7.4,<2.0.0)",
+    "python-dotenv (>=1.1.1,<2.0.0)",
+    "google-auth (>=2.40.3,<3.0.0)",
+    "python-jose[cryptography] (>=3.5.0,<4.0.0)",
+    "sqlalchemy (>=2.0,<3.0)",
+    "pymysql (>=1.1.2,<2.0.0)",
+    "aiomysql (>=0.2.0,<0.3.0)",
+    "greenlet (>=3.2.4,<4.0.0)",
+    "google-auth-oauthlib (>=1.2.2,<2.0.0)",
+    "google-auth-httplib2 (>=0.2.0,<0.3.0)"
+]
+
+
+[build-system]
+requires = ["poetry-core>=2.0.0,<3.0.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false
+[tool.poetry.group.dev.dependencies]
+sqlacodegen-v2 = "^0.1.4"
+pymysql = "^1.1.2"
+
