@@ -279,7 +279,7 @@ export default function CustomerDashboard() {
   }
 
   // API Functions using generated API
-  const fetchMenuItems = async () => {
+  const fetchMenuItems = useCallback(async () => {
     try {
       setLoadingMenuItems(true)
       setShowLoadingWindow(true)
@@ -298,14 +298,15 @@ export default function CustomerDashboard() {
         setShowLoadingWindow(false)
         setLoadingMenuItems(false)
       }, 800)
-    } catch (err) {
+    } catch (menuError) {
+      console.error('Failed to fetch menu items:', menuError)
       showAlert('Failed to fetch menu items', 'error')
       setShowLoadingWindow(false)
       setLoadingMenuItems(false)
     } finally {
       setLoading(false)
     }
-  }
+  }, [showAlert])
 
   const fetchCartItems = async () => {
     try {
@@ -316,32 +317,60 @@ export default function CustomerDashboard() {
     }
   }
 
-  const fetchOrders = async () => {
+  const fetchOrders = useCallback(async () => {
     try {
+      setLoading(true)
       const response = await OrdersService.getOrdersListOrdersGet()
-      // The API returns Array<OrderListResponse> which doesn't include items
-      const enhancedOrders: EnhancedOrder[] = response.map((order) => ({
-        ...order,
-        payment_method: 'cash', // Default since payment info is separate
-        tracking_id: `TRK${order.order_id}`,
-        estimated_delivery: new Date(Date.now() + 45 * 60000).toISOString(),
-        items: [] // OrderListResponse doesn't include items - would need separate API call
-      }))
+      
+      // Enhance orders with payment method and item preview from detailed API calls
+      const enhancedOrders: EnhancedOrder[] = await Promise.all(
+        response.map(async (order) => {
+          let paymentMethod = 'Unknown'
+          let items: OrderItemResponse[] = []
+          
+          try {
+            // Get detailed order information which includes items
+            const orderDetails = await OrdersService.getOrderDetailsEndpointOrdersOrderIdGet(order.order_id)
+            items = orderDetails.items || []
+            
+            // Get payment information for the order
+            const paymentDetails = await PaymentManagementService.getPaymentByOrderEndpointPaymentsOrderOrderIdGet(order.order_id)
+            paymentMethod = paymentDetails.payment_method || 'Unknown'
+          } catch (detailsError) {
+            // If we can't get details, keep defaults
+            console.warn(`Could not fetch details for order ${order.order_id}:`, detailsError)
+          }
+          
+          return {
+            ...order,
+            payment_method: paymentMethod,
+            tracking_id: order.order_type === OrderType.DELIVERY ? `TRK${order.order_id}` : undefined,
+            estimated_delivery: order.order_type === OrderType.DELIVERY 
+              ? new Date(Date.now() + 45 * 60000).toISOString() 
+              : undefined,
+            items: items
+          }
+        })
+      )
+      
       setOrders(enhancedOrders)
-    } catch (err) {
-      console.error('Failed to fetch orders:', err)
+    } catch (orderError) {
+      console.error('Failed to fetch orders:', orderError)
       showAlert('Failed to fetch orders', 'error')
+    } finally {
+      setLoading(false)
     }
-  }
+  }, [showAlert])
 
-  const fetchCustomerDetails = async () => {
+  const fetchCustomerDetails = useCallback(async () => {
     try {
       const response = await CustomerService.getMyProfileCustomerProfileGet()
       setCustomerDetails(response)
-    } catch (err) {
+    } catch (customerError) {
+      console.error('Failed to fetch customer details:', customerError)
       showAlert('Failed to fetch customer details', 'error')
     }
-  }
+  }, [showAlert])
 
   const fetchLoginActivities = async () => {
     try {
@@ -369,31 +398,31 @@ export default function CustomerDashboard() {
   }
 
   // Comprehensive API Integration Functions
-  const fetchPayments = async () => {
+  const fetchPayments = useCallback(async () => {
     try {
       setLoading(true)
       const response = await PaymentManagementService.getPaymentsListPaymentsGet()
       setPayments(response)
-    } catch (err) {
-      console.error('Failed to fetch payments:', err)
+    } catch (paymentError) {
+      console.error('Failed to fetch payments:', paymentError)
       showAlert('Failed to fetch payment history', 'error')
     } finally {
       setLoading(false)
     }
-  }
+  }, [showAlert])
 
-  const fetchDeliveries = async () => {
+  const fetchDeliveries = useCallback(async () => {
     try {
       setLoading(true)
       const response = await DeliveryManagementService.getDeliveriesListDeliveriesGet()
       setDeliveries(response)
-    } catch (err) {
-      console.error('Failed to fetch deliveries:', err)
+    } catch (deliveryError) {
+      console.error('Failed to fetch deliveries:', deliveryError)
       showAlert('Failed to fetch delivery history', 'error')
     } finally {
       setLoading(false)
     }
-  }
+  }, [showAlert])
 
   const fetchOrderStats = async () => {
     try {
@@ -431,14 +460,15 @@ export default function CustomerDashboard() {
     }
   }
 
-  const updateProfile = async (data: any) => {
+  const updateProfile = async (data: { name?: string; email?: string; phone?: string }) => {
     try {
       setLoading(true)
       const response = await CustomerService.updateMyProfileCustomerProfilePut(data)
       setCurrentProfile(response)
       showAlert('Profile updated successfully!', 'success')
       setIsEditingProfile(false)
-    } catch (err) {
+    } catch (profileError) {
+      console.error('Failed to update profile:', profileError)
       showAlert('Failed to update profile', 'error')
     } finally {
       setLoading(false)
@@ -749,7 +779,7 @@ export default function CustomerDashboard() {
     fetchDeliveryStats()
     fetchCurrentProfile()
     fetchCustomerActiveSession()
-  }, [])
+  }, [fetchOrders, fetchMenuItems, fetchCustomerDetails, fetchDeliveries, fetchPayments])
 
   // Enhanced Order Details Functions
   const viewOrderDetails = async (orderId: number) => {
