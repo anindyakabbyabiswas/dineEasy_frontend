@@ -2601,27 +2601,37 @@ export default function CustomerDashboard() {
 
         {/* Enhanced Order Details Modal */}
         <Dialog open={showOrderDetailsModal} onOpenChange={setShowOrderDetailsModal}>
-          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-            <DialogHeader>
-              <DialogTitle className="flex items-center gap-2">
-                <Package className="h-5 w-5" />
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto bg-gradient-to-br from-orange-50 via-amber-50 to-yellow-50 dark:from-orange-900/20 dark:via-amber-900/20 dark:to-yellow-900/20 border-2 border-gradient-to-r from-orange-200 to-amber-200 dark:from-orange-700 dark:to-amber-700 shadow-2xl backdrop-blur-sm">
+            <DialogHeader className="bg-gradient-to-r from-orange-600 to-amber-600 dark:from-orange-700 dark:to-amber-700 -m-6 mb-6 p-6 rounded-t-lg">
+              <DialogTitle className="text-2xl font-bold text-white flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <Package className="h-6 w-6" />
+                </div>
                 Order Details {selectedOrderDetails && `#${selectedOrderDetails.order_id}`}
               </DialogTitle>
+              <p className="text-orange-100 dark:text-amber-100 mt-2">
+                Complete order information and receipt details
+              </p>
             </DialogHeader>
 
             {loadingOrderDetails ? (
-              <div className="flex items-center justify-center p-8">
-                <RefreshCw className="h-8 w-8 animate-spin" />
-                <span className="ml-2">Loading order details...</span>
+              <div className="flex items-center justify-center p-8 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 rounded-xl border border-blue-200 dark:border-blue-700">
+                <RefreshCw className="h-8 w-8 animate-spin text-blue-600 dark:text-blue-400" />
+                <span className="ml-2 text-blue-800 dark:text-blue-200 font-medium">Loading order details...</span>
               </div>
             ) : selectedOrderDetails ? (
               <div className="space-y-6">
                 {/* Order Summary */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Order Summary</CardTitle>
+                <Card className="bg-gradient-to-r from-green-50 to-emerald-50 dark:from-green-900/20 dark:to-emerald-900/20 border-2 border-green-200 dark:border-green-700 shadow-lg">
+                  <CardHeader className="bg-gradient-to-r from-green-100 to-emerald-100 dark:from-green-800/30 dark:to-emerald-800/30 -m-6 mb-4 p-6 rounded-t-lg">
+                    <CardTitle className="text-green-800 dark:text-green-200 flex items-center gap-2">
+                      <div className="p-2 bg-green-200 dark:bg-green-800 rounded-lg">
+                        <Receipt className="h-5 w-5 text-green-600 dark:text-green-400" />
+                      </div>
+                      Order Summary
+                    </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">Order ID</p>
@@ -2669,72 +2679,79 @@ export default function CustomerDashboard() {
                 </Card>
 
                 {/* Order Items */}
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Utensils className="h-5 w-5" />
+                <Card className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border-2 border-blue-200 dark:border-blue-700 shadow-lg">
+                  <CardHeader className="bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-blue-800/30 dark:to-indigo-800/30 -m-6 mb-4 p-6 rounded-t-lg">
+                    <CardTitle className="text-blue-800 dark:text-blue-200 flex items-center gap-2">
+                      <div className="p-2 bg-blue-200 dark:bg-blue-800 rounded-lg">
+                        <Utensils className="h-5 w-5 text-blue-600 dark:text-blue-400" />
+                      </div>
                       Items Ordered
                     </CardTitle>
                   </CardHeader>
-                  <CardContent>
+                  <CardContent className="pt-4">
                     {selectedOrderDetails.items && selectedOrderDetails.items.length > 0 ? (
                       <div className="space-y-3">
                         {selectedOrderDetails.items.map((item, index) => (
-                          <div key={index} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                          <div key={index} className="flex justify-between items-center p-4 bg-gradient-to-r from-white to-blue-50 dark:from-gray-800 dark:to-blue-900/30 rounded-xl border border-blue-200 dark:border-blue-700 shadow-md backdrop-blur-sm">
                             <div>
-                              <p className="font-medium">{item.item_name}</p>
-                              <p className="text-sm text-muted-foreground">
+                              <p className="font-medium text-blue-900 dark:text-blue-100">{item.item_name}</p>
+                              <p className="text-sm text-blue-600 dark:text-blue-300">
                                 ৳{item.unit_price} × {item.quantity}
                               </p>
                             </div>
-                            <p className="font-bold">৳{item.total_price}</p>
+                            <p className="font-bold text-lg text-blue-800 dark:text-blue-200">৳{item.total_price}</p>
                           </div>
                         ))}
-                        <div className="border-t pt-3 flex justify-between items-center">
-                          <span className="font-semibold">Total Amount:</span>
-                          <span className="font-bold text-xl text-primary">৳{selectedOrderDetails.total_amount}</span>
+                        <div className="border-t-2 border-blue-200 dark:border-blue-700 pt-4 flex justify-between items-center bg-gradient-to-r from-blue-100 to-indigo-100 dark:from-blue-800/40 dark:to-indigo-800/40 p-4 rounded-xl">
+                          <span className="font-semibold text-blue-800 dark:text-blue-200">Total Amount:</span>
+                          <span className="font-bold text-2xl text-blue-900 dark:text-blue-100">৳{selectedOrderDetails.total_amount}</span>
                         </div>
                       </div>
                     ) : (
-                      <p className="text-muted-foreground">No items information available</p>
+                      <div className="text-center py-8 bg-gradient-to-r from-gray-100 to-blue-50 dark:from-gray-800 dark:to-blue-900/30 rounded-xl border border-gray-200 dark:border-gray-700">
+                        <Package className="h-12 w-12 mx-auto text-blue-400 dark:text-blue-500 mb-3 opacity-50" />
+                        <p className="text-blue-600 dark:text-blue-300">No items information available</p>
+                      </div>
                     )}
                   </CardContent>
                 </Card>
 
                 {/* Payment Information */}
                 {selectedOrderPayment && (
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center gap-2">
-                        <CreditCard className="h-5 w-5" />
+                  <Card className="bg-gradient-to-r from-purple-50 to-pink-50 dark:from-purple-900/20 dark:to-pink-900/20 border-2 border-purple-200 dark:border-purple-700 shadow-lg">
+                    <CardHeader className="bg-gradient-to-r from-purple-100 to-pink-100 dark:from-purple-800/30 dark:to-pink-800/30 -m-6 mb-4 p-6 rounded-t-lg">
+                      <CardTitle className="text-purple-800 dark:text-purple-200 flex items-center gap-2">
+                        <div className="p-2 bg-purple-200 dark:bg-purple-800 rounded-lg">
+                          <CreditCard className="h-5 w-5 text-purple-600 dark:text-purple-400" />
+                        </div>
                         Payment Information
                       </CardTitle>
                     </CardHeader>
-                    <CardContent>
+                    <CardContent className="pt-4">
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                        <div>
-                          <p className="text-sm text-muted-foreground">Payment ID</p>
-                          <p className="font-semibold">#{selectedOrderPayment.payment_id}</p>
+                        <div className="bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/30 p-3 rounded-lg border border-purple-200 dark:border-purple-700">
+                          <p className="text-sm text-purple-600 dark:text-purple-300">Payment ID</p>
+                          <p className="font-semibold text-purple-900 dark:text-purple-100">#{selectedOrderPayment.payment_id}</p>
                         </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Status</p>
+                        <div className="bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/30 p-3 rounded-lg border border-purple-200 dark:border-purple-700">
+                          <p className="text-sm text-purple-600 dark:text-purple-300">Status</p>
                           <Badge className={getPaymentStatusColor(selectedOrderPayment.payment_status)}>
                             {selectedOrderPayment.payment_status.toUpperCase()}
                           </Badge>
                         </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Method</p>
-                          <p className="font-semibold capitalize">{selectedOrderPayment.payment_method}</p>
+                        <div className="bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/30 p-3 rounded-lg border border-purple-200 dark:border-purple-700">
+                          <p className="text-sm text-purple-600 dark:text-purple-300">Method</p>
+                          <p className="font-semibold capitalize text-purple-900 dark:text-purple-100">{selectedOrderPayment.payment_method}</p>
                         </div>
-                        <div>
-                          <p className="text-sm text-muted-foreground">Amount</p>
-                          <p className="font-bold">৳{selectedOrderPayment.amount}</p>
+                        <div className="bg-gradient-to-br from-white to-purple-50 dark:from-gray-800 dark:to-purple-900/30 p-3 rounded-lg border border-purple-200 dark:border-purple-700">
+                          <p className="text-sm text-purple-600 dark:text-purple-300">Amount</p>
+                          <p className="font-bold text-lg text-purple-900 dark:text-purple-100">৳{selectedOrderPayment.amount}</p>
                         </div>
                       </div>
                       {selectedOrderPayment.transaction && (
-                        <div className="mt-4">
-                          <p className="text-sm text-muted-foreground">Transaction ID</p>
-                          <p className="font-mono text-sm bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                        <div className="mt-4 bg-gradient-to-r from-purple-100 to-pink-100 dark:from-purple-800/40 dark:to-pink-800/40 p-4 rounded-xl border border-purple-200 dark:border-purple-700">
+                          <p className="text-sm text-purple-600 dark:text-purple-300 mb-2">Transaction ID</p>
+                          <p className="font-mono text-sm bg-white dark:bg-gray-800 p-3 rounded-lg border border-purple-200 dark:border-purple-600 text-purple-800 dark:text-purple-200">
                             {selectedOrderPayment.transaction}
                           </p>
                         </div>
@@ -2744,23 +2761,28 @@ export default function CustomerDashboard() {
                 )}
 
                 {/* Actions */}
-                <div className="flex gap-3 justify-end">
+                <div className="flex gap-3 justify-end bg-gradient-to-r from-gray-50 to-orange-50 dark:from-gray-800/50 dark:to-orange-900/20 p-6 rounded-xl border border-gray-200 dark:border-gray-700">
                   <Button
                     variant="outline"
                     onClick={() => selectedOrderDetails && downloadReceipt(selectedOrderDetails.order_id)}
-                    className="flex items-center gap-2"
+                    className="flex items-center gap-2 bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/30 dark:to-indigo-900/30 border-blue-200 dark:border-blue-700 text-blue-700 dark:text-blue-300 hover:bg-gradient-to-r hover:from-blue-100 hover:to-indigo-100 dark:hover:from-blue-800/50 dark:hover:to-indigo-800/50"
                   >
                     <Download className="h-4 w-4" />
                     Download Receipt
                   </Button>
-                  <Button onClick={() => setShowOrderDetailsModal(false)}>
+                  <Button 
+                    onClick={() => setShowOrderDetailsModal(false)}
+                    className="bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-lg"
+                  >
                     Close
                   </Button>
                 </div>
               </div>
             ) : (
-              <div className="text-center p-8">
-                <p className="text-muted-foreground">Failed to load order details</p>
+              <div className="text-center p-8 bg-gradient-to-r from-red-50 to-orange-50 dark:from-red-900/30 dark:to-orange-900/30 rounded-xl border border-red-200 dark:border-red-700">
+                <AlertCircle className="h-12 w-12 mx-auto text-red-500 dark:text-red-400 mb-4" />
+                <p className="text-red-700 dark:text-red-300 font-medium">Failed to load order details</p>
+                <p className="text-red-600 dark:text-red-400 text-sm mt-2">Please try refreshing or contact support if the issue persists</p>
               </div>
             )}
           </DialogContent>
