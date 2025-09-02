@@ -1,0 +1,425 @@
+/* ===== CUSTOMER DASHBOARD - COMPLETELY REVAMPED MODERN DESIGN ===== */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Bengali:wght@400;500;600;700&display=swap');
+
+/* Next-Gen Liquid Background */
+.customer-liquid-neo {
+  background: linear-gradient(135deg, 
+    rgba(59, 130, 246, 0.12) 0%, 
+    rgba(147, 51, 234, 0.08) 30%, 
+    rgba(236, 72, 153, 0.06) 60%, 
+    rgba(251, 146, 60, 0.10) 100%);
+  background-size: 400% 400%;
+  animation: neo-liquid-flow 12s ease-in-out infinite;
+  min-height: 100vh;
+  position: relative;
+  overflow: hidden;
+}
+
+.customer-liquid-neo::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(circle at 30% 20%, rgba(59, 130, 246, 0.1) 0%, transparent 50%),
+              radial-gradient(circle at 70% 80%, rgba(236, 72, 153, 0.08) 0%, transparent 50%),
+              radial-gradient(circle at 90% 10%, rgba(251, 146, 60, 0.06) 0%, transparent 50%);
+  animation: floating-orbs 20s ease-in-out infinite;
+}
+
+@keyframes neo-liquid-flow {
+  0%, 100% { background-position: 0% 50%; }
+  25% { background-position: 100% 25%; }
+  50% { background-position: 50% 100%; }
+  75% { background-position: 25% 0%; }
+}
+
+@keyframes floating-orbs {
+  0%, 100% { transform: translate(0, 0) scale(1); opacity: 0.8; }
+  25% { transform: translate(20px, -30px) scale(1.1); opacity: 0.6; }
+  50% { transform: translate(-15px, 20px) scale(0.9); opacity: 1; }
+  75% { transform: translate(30px, 10px) scale(1.05); opacity: 0.7; }
+}
+
+/* Ultra-Modern Hero Section */
+.customer-hero-ultra {
+  background: linear-gradient(135deg, 
+    rgba(255, 255, 255, 0.15) 0%, 
+    rgba(255, 255, 255, 0.08) 100%);
+  backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 32px;
+  padding: 3rem;
+  margin: 2rem 0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 
+    0 25px 50px rgba(0, 0, 0, 0.1),
+    0 10px 20px rgba(0, 0, 0, 0.05),
+    inset 0 1px 2px rgba(255, 255, 255, 0.4);
+}
+
+.customer-hero-ultra::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(59, 130, 246, 0.8) 25%, 
+    rgba(236, 72, 153, 0.8) 50%, 
+    rgba(251, 146, 60, 0.8) 75%, 
+    transparent 100%);
+  animation: shimmer 3s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.3; transform: translateX(-100%); }
+  50% { opacity: 1; transform: translateX(100%); }
+}
+
+/* Floating Navigation System */
+.customer-nav-floating {
+  display: flex;
+  background: rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(30px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 30px;
+  padding: 12px;
+  margin: 2rem 0;
+  box-shadow: 
+    0 20px 40px rgba(0, 0, 0, 0.08),
+    inset 0 1px 2px rgba(255, 255, 255, 0.15);
+  gap: 8px;
+}
+
+.customer-nav-item-floating {
+  flex: 1;
+  padding: 18px 28px;
+  border-radius: 22px;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  cursor: pointer;
+  text-align: center;
+  font-weight: 600;
+  position: relative;
+  overflow: hidden;
+  background: transparent;
+}
+
+.customer-nav-item-floating::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, 
+    transparent, 
+    rgba(255, 255, 255, 0.2), 
+    transparent);
+  transition: left 0.6s ease;
+}
+
+.customer-nav-item-floating:hover::before {
+  left: 100%;
+}
+
+.customer-nav-item-floating.active {
+  background: linear-gradient(135deg, 
+    rgba(255, 255, 255, 0.2), 
+    rgba(255, 255, 255, 0.1));
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 12px 24px rgba(0, 0, 0, 0.1),
+    inset 0 1px 2px rgba(255, 255, 255, 0.4);
+  transform: translateY(-3px);
+}
+
+/* Levitating Action Cards */
+.customer-action-levitate {
+  background: rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(28px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 32px;
+  padding: 2.5rem;
+  transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 
+    0 15px 30px rgba(0, 0, 0, 0.08),
+    0 5px 15px rgba(0, 0, 0, 0.05);
+}
+
+.customer-action-levitate::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: -2px;
+  right: -2px;
+  bottom: -2px;
+  background: linear-gradient(45deg, 
+    rgba(59, 130, 246, 0.4), 
+    rgba(147, 51, 234, 0.3), 
+    rgba(236, 72, 153, 0.4), 
+    rgba(251, 146, 60, 0.3));
+  border-radius: 34px;
+  z-index: -1;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.customer-action-levitate:hover::before {
+  opacity: 1;
+}
+
+.customer-action-levitate:hover {
+  transform: translateY(-16px) scale(1.04);
+  box-shadow: 
+    0 40px 80px rgba(0, 0, 0, 0.15),
+    0 20px 40px rgba(0, 0, 0, 0.1);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Quantum Stats Grid */
+.customer-stats-quantum {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 2rem;
+  margin: 2rem 0;
+}
+
+.customer-stat-quantum {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(32px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 28px;
+  padding: 2.5rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.customer-stat-quantum::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: linear-gradient(135deg, 
+    rgba(59, 130, 246, 0.1) 0%, 
+    rgba(236, 72, 153, 0.08) 100%);
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.customer-stat-quantum:hover::after {
+  opacity: 1;
+}
+
+.customer-stat-quantum:hover {
+  transform: translateY(-8px) rotateX(5deg);
+  box-shadow: 
+    0 30px 60px rgba(0, 0, 0, 0.12),
+    0 15px 30px rgba(0, 0, 0, 0.08);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Holographic Order History */
+.customer-order-hologram {
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(35px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 32px;
+  padding: 2.5rem;
+  margin: 2rem 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.customer-order-hologram::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100%;
+  background: linear-gradient(90deg, 
+    transparent 0%, 
+    rgba(255, 255, 255, 0.03) 50%, 
+    transparent 100%);
+  animation: hologram-scan 4s ease-in-out infinite;
+}
+
+@keyframes hologram-scan {
+  0%, 100% { transform: translateX(-100%); }
+  50% { transform: translateX(100%); }
+}
+
+.customer-order-item-hologram {
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 24px;
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+}
+
+.customer-order-item-hologram::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 6px;
+  background: linear-gradient(135deg, 
+    rgba(59, 130, 246, 0.8), 
+    rgba(236, 72, 153, 0.8));
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.customer-order-item-hologram:hover::before {
+  opacity: 1;
+}
+
+.customer-order-item-hologram:hover {
+  transform: translateX(12px);
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.2);
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.08);
+}
+
+/* Morphing Profile Section */
+.customer-profile-morph {
+  background: linear-gradient(135deg, 
+    rgba(255, 255, 255, 0.1) 0%, 
+    rgba(255, 255, 255, 0.05) 100%);
+  backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 32px;
+  padding: 3rem;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.customer-profile-morph::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: radial-gradient(600px circle at var(--mouse-x, 50%) var(--mouse-y, 50%), 
+    rgba(255, 255, 255, 0.1), 
+    transparent 40%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.customer-profile-morph:hover::before {
+  opacity: 1;
+}
+
+.customer-profile-morph:hover {
+  transform: scale(1.02);
+  border-color: rgba(255, 255, 255, 0.25);
+}
+
+/* Enhanced Button System */
+.customer-btn-quantum {
+  background: linear-gradient(135deg, 
+    rgba(255, 255, 255, 0.15), 
+    rgba(255, 255, 255, 0.08));
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  padding: 16px 32px;
+  font-weight: 600;
+  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.customer-btn-quantum::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, 
+    transparent, 
+    rgba(255, 255, 255, 0.3), 
+    transparent);
+  transition: left 0.5s ease;
+}
+
+.customer-btn-quantum:hover::before {
+  left: 100%;
+}
+
+.customer-btn-quantum:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.12);
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+/* Responsive Enhancements */
+@media (max-width: 768px) {
+  .customer-hero-ultra {
+    padding: 2rem;
+    border-radius: 24px;
+    margin: 1rem 0;
+  }
+  
+  .customer-nav-floating {
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+  }
+  
+  .customer-nav-item-floating {
+    padding: 14px 20px;
+  }
+  
+  .customer-stats-quantum {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+  }
+  
+  .customer-action-levitate {
+    padding: 2rem;
+    border-radius: 24px;
+  }
+  
+  .customer-profile-morph {
+    padding: 2rem;
+    border-radius: 24px;
+  }
+}
+
+@media (max-width: 480px) {
+  .customer-hero-ultra {
+    padding: 1.5rem;
+    border-radius: 20px;
+  }
+  
+  .customer-action-levitate {
+    padding: 1.5rem;
+    border-radius: 20px;
+  }
+  
+  .customer-order-item-hologram {
+    padding: 1.5rem;
+    border-radius: 18px;
+  }
+}
