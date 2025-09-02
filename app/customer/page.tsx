@@ -190,7 +190,7 @@ export default function CustomerDashboard() {
   const [seatsNeeded, setSeatsNeeded] = useState<number>(2)
 
   // Enhanced Order Management States
-  const [orderSubTab, setOrderSubTab] = useState<'current-session' | 'order-history'>('order-history')
+  const [ordersActiveTab, setOrdersActiveTab] = useState<'session' | 'history'>('history')
   const [selectedOrderDetails, setSelectedOrderDetails] = useState<OrderResponse | null>(null)
   const [selectedOrderPayment, setSelectedOrderPayment] = useState<PaymentResponse | null>(null)
   const [showOrderDetailsModal, setShowOrderDetailsModal] = useState(false)
@@ -751,6 +751,138 @@ export default function CustomerDashboard() {
     fetchCustomerActiveSession()
   }, [])
 
+  // Enhanced Order Details Functions
+  const viewOrderDetails = async (orderId: number) => {
+    try {
+      setLoadingOrderDetails(true)
+      setShowOrderDetailsModal(true)
+      
+      // Fetch detailed order information
+      const orderDetails = await OrdersService.getOrderDetailsEndpointOrdersOrderIdGet(orderId)
+      setSelectedOrderDetails(orderDetails)
+      
+      // Fetch payment details for the order
+      try {
+        const paymentDetails = await PaymentManagementService.getPaymentByOrderEndpointPaymentsOrderOrderIdGet(orderId)
+        setSelectedOrderPayment(paymentDetails)
+      } catch (paymentErr) {
+        console.warn('Payment details not found for order:', orderId)
+        setSelectedOrderPayment(null)
+      }
+      
+    } catch (err) {
+      console.error('Failed to fetch order details:', err)
+      showAlert('Failed to load order details', 'error')
+      setShowOrderDetailsModal(false)
+    } finally {
+      setLoadingOrderDetails(false)
+    }
+  }
+
+  const downloadReceipt = async (orderId: number) => {
+    try {
+      if (!selectedOrderDetails) return
+      
+      // Generate receipt content
+      const receiptContent = generateReceiptContent(selectedOrderDetails, selectedOrderPayment)
+      
+      // Create and download PDF
+      const blob = new Blob([receiptContent], { type: 'text/html' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `receipt-${orderId}.html`
+      document.body.appendChild(link)
+      link.click()
+      document.body.removeChild(link)
+      URL.revokeObjectURL(url)
+      
+      showAlert('Receipt downloaded successfully!', 'success')
+    } catch (err) {
+      console.error('Failed to download receipt:', err)
+      showAlert('Failed to download receipt', 'error')
+    }
+  }
+
+  const generateReceiptContent = (order: OrderResponse, payment: PaymentResponse | null) => {
+    const currentDate = new Date().toLocaleString()
+    
+    return `
+    <!DOCTYPE html>
+    <html>
+    <head>
+      <title>Receipt - Order #${order.order_id}</title>
+      <style>
+        body { font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; }
+        .header { text-align: center; border-bottom: 2px solid #000; padding-bottom: 20px; margin-bottom: 20px; }
+        .order-info { margin-bottom: 20px; }
+        .items-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
+        .items-table th, .items-table td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .items-table th { background-color: #f2f2f2; }
+        .total { font-weight: bold; font-size: 18px; }
+        .footer { margin-top: 30px; text-align: center; color: #666; }
+      </style>
+    </head>
+    <body>
+      <div class="header">
+        <h1>DineEasy Restaurant</h1>
+        <h2>Order Receipt</h2>
+        <p>Order #${order.order_id}</p>
+      </div>
+      
+      <div class="order-info">
+        <p><strong>Date:</strong> ${new Date(order.created_at).toLocaleString()}</p>
+        <p><strong>Order Type:</strong> ${order.order_type}</p>
+        <p><strong>Customer:</strong> ${order.customer_name || 'Guest'}</p>
+        ${order.table_number ? `<p><strong>Table:</strong> ${order.table_number}</p>` : ''}
+        ${order.delivery_address ? `<p><strong>Delivery Address:</strong> ${order.delivery_address}</p>` : ''}
+        <p><strong>Status:</strong> ${order.order_status}</p>
+      </div>
+      
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Item</th>
+            <th>Quantity</th>
+            <th>Unit Price</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${order.items?.map(item => `
+            <tr>
+              <td>${item.item_name}</td>
+              <td>${item.quantity}</td>
+              <td>৳${item.unit_price}</td>
+              <td>৳${item.total_price}</td>
+            </tr>
+          `).join('') || '<tr><td colspan="4">No items found</td></tr>'}
+        </tbody>
+      </table>
+      
+      <div class="total">
+        <p>Total Amount: ৳${order.total_amount}</p>
+      </div>
+      
+      ${payment ? `
+      <div class="order-info">
+        <h3>Payment Information</h3>
+        <p><strong>Payment Status:</strong> ${payment.payment_status}</p>
+        <p><strong>Payment Method:</strong> ${payment.payment_method}</p>
+        <p><strong>Amount Paid:</strong> ৳${payment.amount}</p>
+        ${payment.transaction ? `<p><strong>Transaction ID:</strong> ${payment.transaction}</p>` : ''}
+      </div>
+      ` : ''}
+      
+      <div class="footer">
+        <p>Thank you for dining with us!</p>
+        <p>Generated on: ${currentDate}</p>
+      </div>
+    </body>
+    </html>
+    `
+  }
+
   // Filter menu items (only show available items)
   const filteredMenuItems = menuItems.filter(item => {
     const matchesSearch = item.item_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -1286,140 +1418,195 @@ export default function CustomerDashboard() {
             </div>
           </TabsContent>
 
-          {/* Orders Tab with Enhanced Details */}
+          {/* Enhanced Orders Tab with Sub-Navigation */}
           <TabsContent value="orders" className="space-y-6">
             <div className="glass-card p-6">
               <div className="flex justify-between items-center mb-6">
-                <h2 className="text-2xl font-bold">Order History</h2>
+                <h2 className="text-2xl font-bold gradient-text">Orders & Sessions</h2>
                 <Button onClick={fetchOrders} variant="outline" size="sm">
                   <RefreshCw className="h-4 w-4 mr-2" />
                   Refresh
                 </Button>
               </div>
-              
-              {orders.length === 0 ? (
-                <div className="text-center py-12">
-                  <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                  <p className="text-muted-foreground">No orders found</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {orders.map((order) => (
-                    <Card key={order.order_id} className="floating-card">
+
+              {/* Orders Sub-Navigation */}
+              <Tabs value={ordersActiveTab} onValueChange={(value) => setOrdersActiveTab(value as 'session' | 'history')} className="space-y-6">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="session" className="flex items-center gap-2">
+                    <Users className="h-4 w-4" />
+                    Current Session
+                  </TabsTrigger>
+                  <TabsTrigger value="history" className="flex items-center gap-2">
+                    <History className="h-4 w-4" />
+                    Order History
+                  </TabsTrigger>
+                </TabsList>
+
+                {/* Current Session Tab */}
+                <TabsContent value="session" className="space-y-4">
+                  {customerActiveSession ? (
+                    <Card className="floating-card">
                       <CardHeader>
                         <div className="flex justify-between items-start">
                           <div>
                             <CardTitle className="flex items-center gap-2">
-                              Order #{order.order_id}
-                              {order.tracking_id && (
-                                <Badge variant="outline">Track: {order.tracking_id}</Badge>
-                              )}
+                              <div className="p-2 bg-green-100 dark:bg-green-800/30 rounded-lg">
+                                <Users className="h-5 w-5 text-green-600" />
+                              </div>
+                              Active Session - Table #{customerActiveSession.table_no}
                             </CardTitle>
-                            <div className="flex items-center gap-2 mt-2">
-                              <Calendar className="h-4 w-4 text-muted-foreground" />
-                              <span className="text-sm text-muted-foreground">
-                                {formatDateTime(order.created_at)}
-                              </span>
-                            </div>
+                            <p className="text-sm text-muted-foreground mt-1">
+                              Started: {formatDateTime(customerActiveSession.start_time)}
+                            </p>
                           </div>
-                          <div className="text-right">
-                            <p className="text-2xl font-bold text-primary">৳{order.total_amount}</p>
-                            <Badge className={getOrderStatusColor(order.order_status)}>
-                              {order.order_status.toUpperCase()}
-                            </Badge>
-                          </div>
+                          <Badge className="bg-green-500 text-white">
+                            {customerActiveSession.total_orders} Orders
+                          </Badge>
                         </div>
                       </CardHeader>
                       <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
-                          <div>
-                            <p className="text-sm text-muted-foreground">Order Type</p>
-                            <p className="font-semibold capitalize">{order.order_type}</p>
-                          </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Payment Status</p>
-                            <Badge className={getPaymentStatusColor(order.payment_status)}>
-                              {order.payment_status.toUpperCase()}
-                            </Badge>
-                          </div>
-                          <div>
-                            <p className="text-sm text-muted-foreground">Payment Method</p>
-                            <div className="flex items-center gap-1">
-                              <CreditCard className="h-4 w-4" />
-                              <span className="capitalize">{order.payment_method}</span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {order.delivery_address && (
-                          <div className="mb-4">
-                            <p className="text-sm text-muted-foreground">Delivery Address</p>
-                            <div className="flex items-center gap-1">
-                              <MapPin className="h-4 w-4" />
-                              <span>{order.delivery_address}</span>
-                            </div>
-                          </div>
-                        )}
-
-                        {order.estimated_delivery && (
-                          <div className="mb-4">
-                            <p className="text-sm text-muted-foreground">Estimated Delivery</p>
-                            <div className="flex items-center gap-1">
-                              <Clock className="h-4 w-4" />
-                              <span>{formatDateTime(order.estimated_delivery)}</span>
-                            </div>
-                          </div>
-                        )}
-
-                              {/* Order Items Preview */}
-                              <div className="bg-white/60 dark:bg-gray-800/40 rounded-xl p-6 backdrop-blur-sm border border-orange-200/50">
-                                <h4 className="text-lg font-bold text-gray-800 dark:text-gray-200 mb-4 flex items-center gap-2">
-                                  <div className="p-2 rounded-lg bg-orange-100 dark:bg-orange-900/30">
-                                    <Utensils className="h-5 w-5 text-orange-600" />
-                                  </div>
-                                  Items Ordered
-                                </h4>
-                                <div className="space-y-3">
-                                  {order.items && Array.isArray(order.items) && order.items.length > 0 ? (
-                                    order.items.slice(0, 3).map((item, index) => (
-                                      <div key={index} className="flex justify-between items-center p-3 bg-orange-50/50 dark:bg-orange-950/20 rounded-lg">
-                                        <span className="font-medium text-gray-800 dark:text-gray-200">{item.item_name} x{item.quantity}</span>
-                                        <span className="font-bold text-green-600">৳{item.total_price}</span>
-                                      </div>
-                                    ))
-                                  ) : (
-                                    <div className="text-center py-4 text-gray-500 dark:text-gray-400">
-                                      Click details to view items
-                                    </div>
-                                  )}
-                                  {order.items && order.items.length > 3 && (
-                                    <div className="text-center py-2">
-                                      <Badge className="bg-gradient-to-r from-orange-400 to-amber-400 text-white border-0">
-                                        +{order.items.length - 3} more items...
+                        {customerActiveSession.session_orders && customerActiveSession.session_orders.length > 0 ? (
+                          <div className="space-y-3">
+                            {customerActiveSession.session_orders.map((sessionOrder) => (
+                              <Card key={sessionOrder.order_id} className="border-l-4 border-l-blue-500">
+                                <CardContent className="p-4">
+                                  <div className="flex justify-between items-center">
+                                    <div>
+                                      <p className="font-semibold">Order #{sessionOrder.order_id}</p>
+                                      <p className="text-sm text-muted-foreground">
+                                        {formatDateTime(sessionOrder.created_at)}
+                                      </p>
+                                      <Badge className={getOrderStatusColor(sessionOrder.order_status)}>
+                                        {sessionOrder.order_status.toUpperCase()}
                                       </Badge>
                                     </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              {order.special_instructions && (
-                                <div className="mt-6">
-                                  <div className="bg-white/60 dark:bg-gray-800/40 rounded-xl p-4 backdrop-blur-sm border border-orange-200/50">
-                                    <div className="flex items-center gap-2 mb-2">
-                                      <div className="p-2 rounded-lg bg-indigo-100 dark:bg-indigo-900/30">
-                                        <FileText className="h-4 w-4 text-indigo-600" />
-                                      </div>
-                                      <span className="text-sm font-medium text-indigo-700 dark:text-indigo-300">Special Instructions</span>
+                                    <div className="flex items-center gap-2">
+                                      <span className="font-bold text-xl">৳{sessionOrder.total_amount}</span>
+                                      <Button
+                                        variant="outline"
+                                        size="sm"
+                                        onClick={() => viewOrderDetails(sessionOrder.order_id)}
+                                      >
+                                        <Eye className="h-4 w-4" />
+                                      </Button>
                                     </div>
-                                    <p className="font-medium text-gray-800 dark:text-gray-200">{order.special_instructions}</p>
                                   </div>
-                                </div>
-                              )}
+                                </CardContent>
+                              </Card>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="text-center py-8">
+                            <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4 opacity-50" />
+                            <p className="text-muted-foreground">No orders in this session yet</p>
+                          </div>
+                        )}
                       </CardContent>
                     </Card>
-                  ))}
-                </div>
-              )}
+                  ) : (
+                    <div className="text-center py-12">
+                      <div className="glass-card p-8 max-w-md mx-auto">
+                        <Users className="h-16 w-16 mx-auto text-muted-foreground mb-4 opacity-50" />
+                        <h3 className="text-xl font-semibold mb-2">No Active Session</h3>
+                        <p className="text-muted-foreground mb-4">You don't have an active table session</p>
+                        <Button onClick={() => setActiveTab('menu')}>
+                          <Plus className="h-4 w-4 mr-2" />
+                          Start New Order
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </TabsContent>
+
+                {/* Order History Tab */}
+                <TabsContent value="history" className="space-y-4">
+                  {orders.length === 0 ? (
+                    <div className="text-center py-12">
+                      <Package className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                      <p className="text-muted-foreground">No order history found</p>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      {orders.map((order) => (
+                        <Card key={order.order_id} className="floating-card">
+                          <CardHeader>
+                            <div className="flex justify-between items-start">
+                              <div>
+                                <CardTitle className="flex items-center gap-2">
+                                  Order #{order.order_id}
+                                  {order.tracking_id && (
+                                    <Badge variant="outline">Track: {order.tracking_id}</Badge>
+                                  )}
+                                </CardTitle>
+                                <div className="flex items-center gap-2 mt-2">
+                                  <Calendar className="h-4 w-4 text-muted-foreground" />
+                                  <span className="text-sm text-muted-foreground">
+                                    {formatDateTime(order.created_at)}
+                                  </span>
+                                </div>
+                              </div>
+                              <div className="text-right flex items-center gap-2">
+                                <div>
+                                  <p className="text-2xl font-bold text-primary">৳{order.total_amount}</p>
+                                  <Badge className={getOrderStatusColor(order.order_status)}>
+                                    {order.order_status.toUpperCase()}
+                                  </Badge>
+                                </div>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => viewOrderDetails(order.order_id)}
+                                  className="flex items-center gap-1"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                  Details
+                                </Button>
+                              </div>
+                            </div>
+                          </CardHeader>
+                          <CardContent>
+                            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                              <div>
+                                <p className="text-sm text-muted-foreground">Order Type</p>
+                                <p className="font-semibold capitalize">{order.order_type}</p>
+                              </div>
+                              <div>
+                                <p className="text-sm text-muted-foreground">Payment Status</p>
+                                <Badge className={getPaymentStatusColor(order.payment_status)}>
+                                  {order.payment_status.toUpperCase()}
+                                </Badge>
+                              </div>
+                              <div>
+                                <p className="text-sm text-muted-foreground">Payment Method</p>
+                                <div className="flex items-center gap-1">
+                                  <CreditCard className="h-4 w-4" />
+                                  <span className="capitalize">{order.payment_method}</span>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Quick Items Preview */}
+                            <div className="bg-white/60 dark:bg-gray-800/40 rounded-xl p-4 backdrop-blur-sm border border-orange-200/50">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center gap-2">
+                                  <Utensils className="h-4 w-4 text-orange-600" />
+                                  <span className="text-sm font-medium">Items Preview</span>
+                                </div>
+                                <span className="text-xs text-muted-foreground">Click Details for full view</span>
+                              </div>
+                              <div className="mt-2 text-sm text-muted-foreground">
+                                {order.items && Array.isArray(order.items) && order.items.length > 0 
+                                  ? `${order.items.length} item${order.items.length !== 1 ? 's' : ''} ordered`
+                                  : 'No items data available'}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </TabsContent>
 
@@ -2379,6 +2566,173 @@ export default function CustomerDashboard() {
                 {loading ? 'Processing...' : 'Place Order'}
               </Button>
             </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Enhanced Order Details Modal */}
+        <Dialog open={showOrderDetailsModal} onOpenChange={setShowOrderDetailsModal}>
+          <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <Package className="h-5 w-5" />
+                Order Details {selectedOrderDetails && `#${selectedOrderDetails.order_id}`}
+              </DialogTitle>
+            </DialogHeader>
+
+            {loadingOrderDetails ? (
+              <div className="flex items-center justify-center p-8">
+                <RefreshCw className="h-8 w-8 animate-spin" />
+                <span className="ml-2">Loading order details...</span>
+              </div>
+            ) : selectedOrderDetails ? (
+              <div className="space-y-6">
+                {/* Order Summary */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Order Summary</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Order ID</p>
+                        <p className="font-semibold">#{selectedOrderDetails.order_id}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Date</p>
+                        <p className="font-semibold">{formatDateTime(selectedOrderDetails.created_at)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Status</p>
+                        <Badge className={getOrderStatusColor(selectedOrderDetails.order_status)}>
+                          {selectedOrderDetails.order_status.toUpperCase()}
+                        </Badge>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Total</p>
+                        <p className="font-bold text-xl text-primary">৳{selectedOrderDetails.total_amount}</p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
+                      <div>
+                        <p className="text-sm text-muted-foreground">Order Type</p>
+                        <p className="font-semibold capitalize">{selectedOrderDetails.order_type}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Customer</p>
+                        <p className="font-semibold">{selectedOrderDetails.customer_name || 'Guest'}</p>
+                      </div>
+                      {selectedOrderDetails.table_number && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Table</p>
+                          <p className="font-semibold">Table #{selectedOrderDetails.table_number}</p>
+                        </div>
+                      )}
+                      {selectedOrderDetails.delivery_address && (
+                        <div>
+                          <p className="text-sm text-muted-foreground">Delivery Address</p>
+                          <p className="font-semibold">{selectedOrderDetails.delivery_address}</p>
+                        </div>
+                      )}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Order Items */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Utensils className="h-5 w-5" />
+                      Items Ordered
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {selectedOrderDetails.items && selectedOrderDetails.items.length > 0 ? (
+                      <div className="space-y-3">
+                        {selectedOrderDetails.items.map((item, index) => (
+                          <div key={index} className="flex justify-between items-center p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                            <div>
+                              <p className="font-medium">{item.item_name}</p>
+                              <p className="text-sm text-muted-foreground">
+                                ৳{item.unit_price} × {item.quantity}
+                              </p>
+                            </div>
+                            <p className="font-bold">৳{item.total_price}</p>
+                          </div>
+                        ))}
+                        <div className="border-t pt-3 flex justify-between items-center">
+                          <span className="font-semibold">Total Amount:</span>
+                          <span className="font-bold text-xl text-primary">৳{selectedOrderDetails.total_amount}</span>
+                        </div>
+                      </div>
+                    ) : (
+                      <p className="text-muted-foreground">No items information available</p>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Payment Information */}
+                {selectedOrderPayment && (
+                  <Card>
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <CreditCard className="h-5 w-5" />
+                        Payment Information
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Payment ID</p>
+                          <p className="font-semibold">#{selectedOrderPayment.payment_id}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Status</p>
+                          <Badge className={getPaymentStatusColor(selectedOrderPayment.payment_status)}>
+                            {selectedOrderPayment.payment_status.toUpperCase()}
+                          </Badge>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Method</p>
+                          <p className="font-semibold capitalize">{selectedOrderPayment.payment_method}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Amount</p>
+                          <p className="font-bold">৳{selectedOrderPayment.amount}</p>
+                        </div>
+                      </div>
+                      {selectedOrderPayment.transaction && (
+                        <div className="mt-4">
+                          <p className="text-sm text-muted-foreground">Transaction ID</p>
+                          <p className="font-mono text-sm bg-gray-100 dark:bg-gray-800 p-2 rounded">
+                            {selectedOrderPayment.transaction}
+                          </p>
+                        </div>
+                      )}
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Actions */}
+                <div className="flex gap-3 justify-end">
+                  <Button
+                    variant="outline"
+                    onClick={() => selectedOrderDetails && downloadReceipt(selectedOrderDetails.order_id)}
+                    className="flex items-center gap-2"
+                  >
+                    <Download className="h-4 w-4" />
+                    Download Receipt
+                  </Button>
+                  <Button onClick={() => setShowOrderDetailsModal(false)}>
+                    Close
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="text-center p-8">
+                <p className="text-muted-foreground">Failed to load order details</p>
+              </div>
+            )}
           </DialogContent>
         </Dialog>
       </div>
