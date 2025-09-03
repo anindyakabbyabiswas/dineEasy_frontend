@@ -2,15 +2,18 @@
 
 import { useAuth } from "@/hooks/use-auth"
 import { useRouter } from "next/navigation"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import { AdminEmployeeManagement } from "@/components/admin/admin-employee-management"
+import { AdminMenuManagement } from "@/components/admin/admin-menu-management"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Shield, Crown, ChefHat, Coffee } from "lucide-react"
+import { Button } from "@/components/ui/button"
+import { Shield, Crown, ChefHat, Coffee, Users, Menu } from "lucide-react"
 
 export default function EmployeePage() {
   const { user, isAuthenticated, isLoading } = useAuth()
   const router = useRouter()
+  const [activeTab, setActiveTab] = useState("dashboard")
 
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
@@ -77,11 +80,80 @@ export default function EmployeePage() {
           </Card>
         </div>
 
-        {/* Admin Employee Management Section */}
+        {/* Admin Dashboard with Tabs */}
         {user?.role === 'admin' && (
-          <div>
-            <h2 className="text-xl font-semibold mb-4">Employee Management</h2>
-            <AdminEmployeeManagement />
+          <div className="space-y-6">
+            {/* Tab Navigation */}
+            <div className="flex space-x-1 bg-muted p-1 rounded-lg">
+              <Button
+                variant={activeTab === "dashboard" ? "default" : "ghost"}
+                onClick={() => setActiveTab("dashboard")}
+                className="flex-1"
+              >
+                <Shield className="mr-2 h-4 w-4" />
+                Dashboard
+              </Button>
+              <Button
+                variant={activeTab === "employees" ? "default" : "ghost"}
+                onClick={() => setActiveTab("employees")}
+                className="flex-1"
+              >
+                <Users className="mr-2 h-4 w-4" />
+                Employees
+              </Button>
+              <Button
+                variant={activeTab === "menu" ? "default" : "ghost"}
+                onClick={() => setActiveTab("menu")}
+                className="flex-1"
+              >
+                <Menu className="mr-2 h-4 w-4" />
+                Menu Items
+              </Button>
+            </div>
+
+            {/* Tab Content */}
+            {activeTab === "dashboard" && (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Crown className="h-5 w-5 text-yellow-500" />
+                      <span>Admin Control</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Manage all restaurant operations and staff</p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <Shield className="h-5 w-5" />
+                      <span>Orders</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">View and manage customer orders</p>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center space-x-2">
+                      <ChefHat className="h-5 w-5" />
+                      <span>Menu Items</span>
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <p className="text-muted-foreground">Browse and update menu items</p>
+                  </CardContent>
+                </Card>
+              </div>
+            )}
+
+            {activeTab === "employees" && <AdminEmployeeManagement />}
+            {activeTab === "menu" && <AdminMenuManagement />}
           </div>
         )}
 
