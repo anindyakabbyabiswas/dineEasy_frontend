@@ -7,7 +7,9 @@ import {
   EmployeeType,
   EmployeeStatus,
   type EmployeeListResponse,
-  type CreateEmployeeRequest
+  type CreateEmployeeRequest,
+  type EmployeeInfoResponse,
+  type EmployeeFullUpdateRequest
 } from "@/lib/generated-api"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -18,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { 
   UserPlus, 
+  Edit,
   Eye, 
   Shield, 
   Crown, 
@@ -44,8 +47,12 @@ export function AdminEmployeeManagement() {
     dob: ""
   })
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeListResponse | null>(null)
+  const [selectedEmployeeDetail, setSelectedEmployeeDetail] = useState<EmployeeInfoResponse | null>(null)
+  const [updateForm, setUpdateForm] = useState<EmployeeFullUpdateRequest>({})
   const [showCreateDialog, setShowCreateDialog] = useState(false)
   const [showViewDialog, setShowViewDialog] = useState(false)
+  const [showEditDialog, setShowEditDialog] = useState(false)
+  const [isLoadingDetail, setIsLoadingDetail] = useState(false)
 
   // Load employees
   const loadEmployees = useCallback(async () => {
@@ -138,6 +145,80 @@ export function AdminEmployeeManagement() {
       toast({
         title: "Error",
         description: "Failed to update employee status. Please try again.",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Load detailed employee information
+  const loadEmployeeDetail = async (userId: string) => {
+    try {
+      setIsLoadingDetail(true)
+      console.log('🔄 Loading employee detail:', userId)
+      const employeeDetail = await EmployeeService.getEmployeeInfoByIdEmployeeInfoUserIdGet(userId)
+      console.log('✅ Employee detail loaded:', employeeDetail)
+      setSelectedEmployeeDetail(employeeDetail)
+      return employeeDetail
+    } catch (error) {
+      console.error('❌ Error loading employee detail:', error)
+      toast({
+        title: "Error",
+        description: "Failed to load employee details. Please try again.",
+        variant: "destructive"
+      })
+      return null
+    } finally {
+      setIsLoadingDetail(false)
+    }
+  }
+
+  // Open edit dialog with employee details
+  const openEditDialog = async (employee: EmployeeListResponse) => {
+    setSelectedEmployee(employee)
+    const detail = await loadEmployeeDetail(employee.user_id)
+    if (detail) {
+      setUpdateForm({
+        name: detail.name,
+        email: detail.email,
+        phone_no: detail.phone_no,
+        nid: detail.nid,
+        address: detail.address,
+        status: detail.status,
+        employee_type: detail.employee_type,
+        profile_pic_link: detail.profile_pic_link
+      })
+      setShowEditDialog(true)
+    }
+  }
+
+  // Update employee
+  const updateEmployee = async () => {
+    if (!selectedEmployee) return
+    
+    try {
+      console.log('🔄 Updating employee:', selectedEmployee.user_id, updateForm)
+      
+      await EmployeeService.updateEmployeeFullByIdEmployeeFullUserIdPut(
+        selectedEmployee.user_id,
+        updateForm
+      )
+      
+      console.log('✅ Employee updated successfully')
+      toast({
+        title: "Success",
+        description: "Employee updated successfully"
+      })
+      
+      setShowEditDialog(false)
+      setSelectedEmployee(null)
+      setSelectedEmployeeDetail(null)
+      setUpdateForm({})
+      loadEmployees()
+    } catch (error) {
+      console.error('❌ Error updating employee:', error)
+      toast({
+        title: "Error",
+        description: "Failed to update employee. Please try again.",
         variant: "destructive"
       })
     }
@@ -378,10 +459,19 @@ export function AdminEmployeeManagement() {
                       size="sm"
                       onClick={() => {
                         setSelectedEmployee(employee)
+                        setSelectedEmployeeDetail(null) // Reset detailed info
                         setShowViewDialog(true)
                       }}
                     >
                       <Eye className="h-4 w-4" />
+                    </Button>
+                    
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditDialog(employee)}
+                    >
+                      <Edit className="h-4 w-4" />
                     </Button>
                     
                     <Button
@@ -419,33 +509,253 @@ export function AdminEmployeeManagement() {
                 </Badge>
               </div>
               
-              <div className="grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <Label>User ID</Label>
-                  <p>{selectedEmployee.user_id}</p>
+              {selectedEmployeeDetail ? (
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <Label>User ID</Label>
+                    <p>{selectedEmployeeDetail.user_id}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Status</Label>
+                    <p>{selectedEmployeeDetail.status}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Email</Label>
+                    <p>{selectedEmployeeDetail.email || 'Not provided'}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Phone</Label>
+                    <p>{selectedEmployeeDetail.phone_no || 'Not provided'}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>National ID</Label>
+                    <p>{selectedEmployeeDetail.nid || 'Not provided'}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Date of Birth</Label>
+                    <p>{selectedEmployeeDetail.dob ? new Date(selectedEmployeeDetail.dob).toLocaleDateString() : 'Not provided'}</p>
+                  </div>
+                  
+                  <div className="col-span-2">
+                    <Label>Address</Label>
+                    <p>{selectedEmployeeDetail.address || 'Not provided'}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Hire Date</Label>
+                    <p>{new Date(selectedEmployeeDetail.hire_date).toLocaleDateString()}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Hired By</Label>
+                    <p>{selectedEmployeeDetail.hired_by || 'System'}</p>
+                  </div>
                 </div>
-                
-                <div>
-                  <Label>Status</Label>
-                  <p>{selectedEmployee.status}</p>
+              ) : (
+                <div className="grid grid-cols-2 gap-4 text-sm">
+                  <div>
+                    <Label>User ID</Label>
+                    <p>{selectedEmployee.user_id}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Status</Label>
+                    <p>{selectedEmployee.status}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Hire Date</Label>
+                    <p>{new Date(selectedEmployee.hire_date).toLocaleDateString()}</p>
+                  </div>
+                  
+                  <div>
+                    <Label>Hired By</Label>
+                    <p>{selectedEmployee.hired_by || 'System'}</p>
+                  </div>
+                  
+                  <div className="col-span-2 text-center">
+                    <Button 
+                      variant="outline" 
+                      size="sm"
+                      onClick={() => loadEmployeeDetail(selectedEmployee.user_id)}
+                      disabled={isLoadingDetail}
+                    >
+                      {isLoadingDetail ? (
+                        <>
+                          <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                          Loading Details...
+                        </>
+                      ) : (
+                        "Load Full Details"
+                      )}
+                    </Button>
+                  </div>
                 </div>
-                
-                <div>
-                  <Label>Hire Date</Label>
-                  <p>{new Date(selectedEmployee.hire_date).toLocaleDateString()}</p>
-                </div>
-                
-                <div>
-                  <Label>Hired By</Label>
-                  <p>{selectedEmployee.hired_by || 'System'}</p>
-                </div>
-              </div>
+              )}
             </div>
           )}
           
           <DialogFooter>
             <Button variant="outline" onClick={() => setShowViewDialog(false)}>
               Close
+            </Button>
+            <Button onClick={() => {
+              setShowViewDialog(false)
+              if (selectedEmployee) {
+                openEditDialog(selectedEmployee)
+              }
+            }}>
+              Edit Employee
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Edit Employee Dialog */}
+      <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+        <DialogContent className="sm:max-w-lg max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Edit Employee</DialogTitle>
+            <DialogDescription>
+              Update employee information and settings
+            </DialogDescription>
+          </DialogHeader>
+          
+          {isLoadingDetail ? (
+            <div className="flex items-center justify-center p-8">
+              <Loader2 className="h-8 w-8 animate-spin" />
+              <span className="ml-2">Loading employee details...</span>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div>
+                <Label htmlFor="edit-name">Full Name</Label>
+                <Input
+                  id="edit-name"
+                  value={updateForm.name || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, name: e.target.value })}
+                  placeholder="John Doe"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-email">Email</Label>
+                <Input
+                  id="edit-email"
+                  type="email"
+                  value={updateForm.email || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, email: e.target.value })}
+                  placeholder="john@example.com"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-phone">Phone Number</Label>
+                <Input
+                  id="edit-phone"
+                  value={updateForm.phone_no || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, phone_no: e.target.value })}
+                  placeholder="+1234567890"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-nid">National ID</Label>
+                <Input
+                  id="edit-nid"
+                  value={updateForm.nid || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, nid: e.target.value })}
+                  placeholder="National ID Number"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-address">Address</Label>
+                <Input
+                  id="edit-address"
+                  value={updateForm.address || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, address: e.target.value })}
+                  placeholder="Full Address"
+                />
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-type">Employee Type</Label>
+                <Select
+                  value={updateForm.employee_type || ""}
+                  onValueChange={(value) => setUpdateForm({ ...updateForm, employee_type: value as EmployeeType })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select employee type" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={EmployeeType.ADMIN}>Admin</SelectItem>
+                    <SelectItem value={EmployeeType.MANAGER}>Manager</SelectItem>
+                    <SelectItem value={EmployeeType.CHEF}>Chef</SelectItem>
+                    <SelectItem value={EmployeeType.WAITER}>Waiter</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-status">Status</Label>
+                <Select
+                  value={updateForm.status || ""}
+                  onValueChange={(value) => setUpdateForm({ ...updateForm, status: value as EmployeeStatus })}
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select status" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={EmployeeStatus.ACTIVE}>Active</SelectItem>
+                    <SelectItem value={EmployeeStatus.INACTIVE}>Inactive</SelectItem>
+                    <SelectItem value={EmployeeStatus.ON_LEAVE}>On Leave</SelectItem>
+                    <SelectItem value={EmployeeStatus.TERMINATED}>Terminated</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              
+              <div>
+                <Label htmlFor="edit-profile-pic">Profile Picture URL</Label>
+                <Input
+                  id="edit-profile-pic"
+                  value={updateForm.profile_pic_link || ""}
+                  onChange={(e) => setUpdateForm({ ...updateForm, profile_pic_link: e.target.value })}
+                  placeholder="https://example.com/profile.jpg"
+                />
+              </div>
+            </div>
+          )}
+          
+          <DialogFooter>
+            <Button 
+              variant="outline" 
+              onClick={() => {
+                setShowEditDialog(false)
+                setSelectedEmployee(null)
+                setSelectedEmployeeDetail(null)
+                setUpdateForm({})
+              }}
+            >
+              Cancel
+            </Button>
+            <Button 
+              onClick={updateEmployee}
+              disabled={isLoadingDetail}
+            >
+              {isLoadingDetail ? (
+                <>
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  Loading...
+                </>
+              ) : (
+                "Update Employee"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
