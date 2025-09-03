@@ -64,13 +64,22 @@ export const removeAuthToken = () => {
 // Check if user is authenticated
 export const isAuthenticated = (): boolean => {
   const token = getAuthToken()
+  console.log('🔑 Checking authentication - token exists:', !!token)
   if (!token) return false
   
   try {
     // Basic JWT expiration check (you might want to use a proper JWT library)
     const payload = JSON.parse(atob(token.split('.')[1]))
-    return payload.exp * 1000 > Date.now()
-  } catch {
+    const isValid = payload.exp * 1000 > Date.now()
+    console.log('🕒 Token expiration check:', { 
+      exp: payload.exp, 
+      now: Date.now() / 1000, 
+      isValid,
+      payload 
+    })
+    return isValid
+  } catch (error) {
+    console.log('❌ Token parsing error:', error)
     return false
   }
 }
@@ -95,13 +104,17 @@ export const isTokenExpiringSoon = (): boolean => {
 // Get user role from token
 export const getUserRole = (): string | null => {
   const token = getAuthToken()
+  console.log('👤 Getting user role from token:', !!token)
   if (!token) return null
   
   try {
     const payload = JSON.parse(atob(token.split('.')[1]))
     // Check for both 'role' and 'type' fields to match backend schema
-    return payload.role || payload.type || null
-  } catch {
+    const role = payload.role || payload.type || null
+    console.log('👤 Extracted role from token:', { role, payload })
+    return role
+  } catch (error) {
+    console.log('❌ Role extraction error:', error)
     return null
   }
 }
@@ -150,7 +163,7 @@ export const refreshAuthToken = async (): Promise<boolean> => {
 
 // API request helper with automatic token refresh
 export const apiRequest = async (endpoint: string, options: RequestInit = {}) => {
-  let token = getAuthToken()
+  const token = getAuthToken()
   
   // If no token, try to refresh
   if (!token) {
@@ -166,7 +179,7 @@ export const apiRequest = async (endpoint: string, options: RequestInit = {}) =>
         // const newTokens = await response.json()
         // setTokens(newTokens.access_token, newTokens.refresh_token)
         // token = newTokens.access_token
-      } catch (error) {
+      } catch {
         removeAuthToken()
         throw new Error("Authentication required")
       }

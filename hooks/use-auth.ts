@@ -25,18 +25,24 @@ export interface EmployeeLoginData {
 }
 
 export const useAuth = () => {
-  const [isLoading, setIsLoading] = useState(false)
-  const [user, setUser] = useState<any>(null)
+  const [isLoading, setIsLoading] = useState(true) // Start as true while checking auth
+  const [user, setUser] = useState<{ role?: string; [key: string]: unknown } | null>(null)
   const [error, setError] = useState<string | null>(null)
   const router = useRouter()
 
   // Check authentication status on mount
   useEffect(() => {
     const checkAuth = () => {
+      console.log('🔍 Checking authentication status...')
       if (isAuthenticated()) {
         const role = getUserRole()
-        setUser({ role })
+        console.log('✅ User is authenticated with role:', role)
+        setUser({ role: role || undefined })
+      } else {
+        console.log('❌ User is not authenticated')
+        setUser(null)
       }
+      setIsLoading(false) // Done checking
     }
     checkAuth()
   }, [])
@@ -86,7 +92,7 @@ export const useAuth = () => {
       
       // Get employee info to determine role
       const employeeInfo = await apiClient.employee.getInfo()
-      setUser({ ...employeeInfo, role: employeeInfo.employee_type })
+      setUser({ ...employeeInfo, role: employeeInfo.employee_type || undefined })
       
       // Redirect to employee dashboard
       router.replace('/employee')
@@ -113,7 +119,7 @@ export const useAuth = () => {
       
       // Get employee info to determine role
       const employeeInfo = await apiClient.employee.getInfo()
-      setUser({ ...employeeInfo, role: employeeInfo.employee_type })
+      setUser({ ...employeeInfo, role: employeeInfo.employee_type || undefined })
       
       // Redirect to employee dashboard
       router.replace('/employee')
