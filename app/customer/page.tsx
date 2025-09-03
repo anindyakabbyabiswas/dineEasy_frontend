@@ -87,7 +87,13 @@ import {
   type ActiveSessionItem,
   type SessionInfoResponse,
   type OrderStatsResponse,
-  type PaymentResponse
+  type PaymentResponse,
+  type DeliveryStatsResponse,
+  type PaymentStatsResponse,
+  type PendingDeliveryResponse,
+  type DeliveryResponse,
+  type CustomerPaymentResponse,
+  type CustomerPaymentSummary
 } from '@/lib/generated-api'
 
 // Enhanced Types with more details
@@ -167,11 +173,15 @@ export default function CustomerDashboard() {
   const [showLoadingWindow, setShowLoadingWindow] = useState(false)
 
   // Additional API states for comprehensive integration
-  const [payments, setPayments] = useState<any[]>([])
-  const [deliveries, setDeliveries] = useState<any[]>([])
-  const [orderStats, setOrderStats] = useState<any>(null)
-  const [paymentStats, setPaymentStats] = useState<any>(null)
-  const [deliveryStats, setDeliveryStats] = useState<any>(null)
+  const [payments, setPayments] = useState<PaymentResponse[]>([])
+  const [deliveries, setDeliveries] = useState<DeliveryResponse[]>([])
+  const [orderStats, setOrderStats] = useState<OrderStatsResponse | null>(null)
+  const [paymentStats, setPaymentStats] = useState<PaymentStatsResponse | null>(null)
+  const [deliveryStats, setDeliveryStats] = useState<DeliveryStatsResponse | null>(null)
+  const [pendingDeliveries, setPendingDeliveries] = useState<PendingDeliveryResponse[]>([])
+  const [totalMoneyUtilized, setTotalMoneyUtilized] = useState<number>(0)
+  const [unpaidAmount, setUnpaidAmount] = useState<number>(0)
+  const [customerPaymentSummary, setCustomerPaymentSummary] = useState<CustomerPaymentSummary | null>(null)
   const [currentProfile, setCurrentProfile] = useState<any>(null)
   const [activeSessions, setActiveSessions] = useState<any[]>([])
 
@@ -206,6 +216,7 @@ export default function CustomerDashboard() {
         fetchDeliveries()
         fetchOrderStats()
         fetchPaymentStats()
+        fetchCustomerPaymentSummary()
         fetchDeliveryStats()
       }, 30000)
       return () => clearInterval(interval)
@@ -411,6 +422,28 @@ export default function CustomerDashboard() {
     }
   }, [showAlert])
 
+  // Calculate unpaid amount whenever orders or payments change
+  useEffect(() => {
+    if (orders.length > 0 && payments.length >= 0) {
+      // Get all order IDs with pending payments
+      const pendingPaymentOrderIds = payments
+        .filter(payment => payment.status === 'PENDING')
+        .map(payment => payment.order_id);
+      
+      // Calculate total amount from orders that have pending payments or pending payment status
+      const unpaidTotal = orders
+        .filter(order => 
+          order.payment_status === 'PENDING' || 
+          pendingPaymentOrderIds.includes(order.order_id)
+        )
+        .reduce((total, order) => total + parseFloat(order.total_amount || '0'), 0);
+      
+      setUnpaidAmount(unpaidTotal);
+    } else {
+      setUnpaidAmount(0);
+    }
+  }, [orders, payments]);
+
   const fetchDeliveries = useCallback(async () => {
     try {
       setLoading(true)
@@ -437,8 +470,36 @@ export default function CustomerDashboard() {
     try {
       const response = await PaymentManagementService.getPaymentStatisticsPaymentsStatsOverviewGet()
       setPaymentStats(response)
-    } catch (err) {
-      console.error('Failed to fetch payment statistics:', err)
+      
+      // Calculate total money utilized (total revenue + any additional metrics)
+      if (response.total_revenue) {
+        const totalRevenue = parseFloat(response.total_revenue)
+        setTotalMoneyUtilized(totalRevenue)
+      }
+    } catch (paymentStatsError) {
+      console.error('Failed to fetch payment statistics:', paymentStatsError)
+    }
+  }
+
+  // Fetch customer payment summary with detailed breakdown
+  const fetchCustomerPaymentSummary = async () => {
+    try {
+      const response = await PaymentManagementService.getCustomerPaymentSummaryEndpointPaymentsCustomerSummaryGet()
+      setCustomerPaymentSummary(response.summary)
+      
+      // Update money utilized from the detailed summary
+      if (response.summary.total_paid) {
+        const totalPaid = parseFloat(response.summary.total_paid)
+        setTotalMoneyUtilized(totalPaid)
+      }
+      
+      // Update unpaid amount from the summary
+      if (response.summary.unpaid_amount) {
+        const unpaid = parseFloat(response.summary.unpaid_amount)
+        setUnpaidAmount(unpaid)
+      }
+    } catch (error) {
+      console.error('Failed to fetch customer payment summary:', error)
     }
   }
 
@@ -446,10 +507,19 @@ export default function CustomerDashboard() {
     try {
       const response = await DeliveryManagementService.getDeliveryStatisticsDeliveriesStatsOverviewGet()
       setDeliveryStats(response)
-    } catch (err) {
-      console.error('Failed to fetch delivery statistics:', err)
+    } catch (deliveryStatsError) {
+      console.error('Failed to fetch delivery statistics:', deliveryStatsError)
     }
   }
+
+  const fetchPendingDeliveries = useCallback(async () => {
+    try {
+      const response = await DeliveryManagementService.getPendingDeliveriesListDeliveriesPendingListGet()
+      setPendingDeliveries(response)
+    } catch (pendingError) {
+      console.error('Failed to fetch pending deliveries:', pendingError)
+    }
+  }, [])
 
   const fetchCurrentProfile = async () => {
     try {
@@ -776,10 +846,12 @@ export default function CustomerDashboard() {
     fetchDeliveries()
     fetchOrderStats()
     fetchPaymentStats()
+    fetchCustomerPaymentSummary()
     fetchDeliveryStats()
+    fetchPendingDeliveries()
     fetchCurrentProfile()
     fetchCustomerActiveSession()
-  }, [fetchOrders, fetchMenuItems, fetchCustomerDetails, fetchDeliveries, fetchPayments])
+  }, [fetchOrders, fetchMenuItems, fetchCustomerDetails, fetchDeliveries, fetchPayments, fetchPendingDeliveries])
 
   // Enhanced Order Details Functions
   const viewOrderDetails = async (orderId: number) => {
@@ -1645,39 +1717,74 @@ export default function CustomerDashboard() {
             <div className="glass-card p-6">
               <div className="flex justify-between items-center mb-6">
                 <h2 className="text-2xl font-bold gradient-text">Payment History</h2>
-                <Button 
-                  onClick={fetchPayments} 
-                  disabled={loading}
-                  variant="outline" 
-                  size="sm"
-                >
-                  <RefreshCw className="h-4 w-4 mr-2" />
-                  Refresh
-                </Button>
+                <div className="flex gap-2">
+                  <Button 
+                    onClick={fetchCustomerPaymentSummary} 
+                    disabled={loading}
+                    variant="outline" 
+                    size="sm"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Summary
+                  </Button>
+                  <Button 
+                    onClick={fetchPayments} 
+                    disabled={loading}
+                    variant="outline" 
+                    size="sm"
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Refresh
+                  </Button>
+                </div>
               </div>
 
-              {/* Payment Statistics */}
-              {paymentStats && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              {/* Enhanced Payment Statistics with Customer Summary */}
+              {(paymentStats || customerPaymentSummary) && (
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
                   <Card className="text-center p-4">
                     <CardContent>
                       <DollarSign className="h-8 w-8 mx-auto mb-2 text-green-500" />
-                      <p className="text-2xl font-bold">৳{paymentStats.total_paid || '0.00'}</p>
+                      <p className="text-2xl font-bold">
+                        ৳{customerPaymentSummary?.total_amount || paymentStats?.total_revenue || '0.00'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">Total Amount</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="text-center p-4">
+                    <CardContent>
+                      <CheckCircle className="h-8 w-8 mx-auto mb-2 text-emerald-500" />
+                      <p className="text-2xl font-bold">
+                        ৳{customerPaymentSummary?.total_paid || '0.00'}
+                      </p>
                       <p className="text-sm text-muted-foreground">Total Paid</p>
                     </CardContent>
                   </Card>
                   <Card className="text-center p-4">
                     <CardContent>
-                      <Receipt className="h-8 w-8 mx-auto mb-2 text-blue-500" />
-                      <p className="text-2xl font-bold">{paymentStats.total_payments || 0}</p>
-                      <p className="text-sm text-muted-foreground">Total Payments</p>
+                      <Clock className="h-8 w-8 mx-auto mb-2 text-orange-500" />
+                      <p className="text-2xl font-bold">
+                        ৳{customerPaymentSummary?.total_pending || '0.00'}
+                      </p>
+                      <p className="text-sm text-muted-foreground">Pending</p>
                     </CardContent>
                   </Card>
                   <Card className="text-center p-4">
                     <CardContent>
-                      <History className="h-8 w-8 mx-auto mb-2 text-purple-500" />
-                      <p className="text-2xl font-bold">৳{paymentStats.avg_payment || '0.00'}</p>
-                      <p className="text-sm text-muted-foreground">Average Payment</p>
+                      <AlertCircle className="h-8 w-8 mx-auto mb-2 text-red-500" />
+                      <p className="text-2xl font-bold">
+                        ৳{customerPaymentSummary?.unpaid_amount || unpaidAmount.toFixed(2)}
+                      </p>
+                      <p className="text-sm text-muted-foreground">Unpaid Amount</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="text-center p-4">
+                    <CardContent>
+                      <Receipt className="h-8 w-8 mx-auto mb-2 text-blue-500" />
+                      <p className="text-2xl font-bold">
+                        {customerPaymentSummary?.payment_count || paymentStats?.total || 0}
+                      </p>
+                      <p className="text-sm text-muted-foreground">Payment Count</p>
                     </CardContent>
                   </Card>
                 </div>
@@ -1738,30 +1845,83 @@ export default function CustomerDashboard() {
                 </Button>
               </div>
 
-              {/* Delivery Statistics */}
+              {/* Enhanced Delivery Statistics */}
               {deliveryStats && (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-6">
                   <Card className="text-center p-4">
                     <CardContent>
                       <Truck className="h-8 w-8 mx-auto mb-2 text-blue-500" />
-                      <p className="text-2xl font-bold">{deliveryStats.total_deliveries || 0}</p>
-                      <p className="text-sm text-muted-foreground">Total Deliveries</p>
+                      <p className="text-2xl font-bold">{deliveryStats.total || 0}</p>
+                      <p className="text-sm text-muted-foreground">Total</p>
                     </CardContent>
                   </Card>
                   <Card className="text-center p-4">
                     <CardContent>
                       <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-500" />
-                      <p className="text-2xl font-bold">{deliveryStats.completed_deliveries || 0}</p>
-                      <p className="text-sm text-muted-foreground">Completed</p>
+                      <p className="text-2xl font-bold">{deliveryStats.Delivered || 0}</p>
+                      <p className="text-sm text-muted-foreground">Delivered</p>
                     </CardContent>
                   </Card>
                   <Card className="text-center p-4">
                     <CardContent>
                       <Clock className="h-8 w-8 mx-auto mb-2 text-orange-500" />
-                      <p className="text-2xl font-bold">{deliveryStats.pending_deliveries || 0}</p>
-                      <p className="text-sm text-muted-foreground">In Progress</p>
+                      <p className="text-2xl font-bold">{deliveryStats["Out for Delivery"] || 0}</p>
+                      <p className="text-sm text-muted-foreground">Out for Delivery</p>
                     </CardContent>
                   </Card>
+                  <Card className="text-center p-4">
+                    <CardContent>
+                      <Package className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
+                      <p className="text-2xl font-bold">{deliveryStats.Pending || 0}</p>
+                      <p className="text-sm text-muted-foreground">Pending</p>
+                    </CardContent>
+                  </Card>
+                  <Card className="text-center p-4">
+                    <CardContent>
+                      <X className="h-8 w-8 mx-auto mb-2 text-red-500" />
+                      <p className="text-2xl font-bold">{deliveryStats.Cancelled || 0}</p>
+                      <p className="text-sm text-muted-foreground">Cancelled</p>
+                    </CardContent>
+                  </Card>
+                </div>
+              )}
+
+              {/* Pending Deliveries Section */}
+              {pendingDeliveries.length > 0 && (
+                <div className="mb-6">
+                  <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
+                    <Clock className="h-5 w-5 text-orange-500" />
+                    Pending Deliveries ({pendingDeliveries.length})
+                  </h3>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {pendingDeliveries.map((pending) => (
+                      <Card key={pending.delivery_id} className="bg-gradient-to-r from-orange-50 to-yellow-50 dark:from-orange-900/20 dark:to-yellow-900/20 border-orange-200 dark:border-orange-700">
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-start mb-2">
+                            <div>
+                              <p className="font-semibold text-orange-800 dark:text-orange-200">Order #{pending.order_id}</p>
+                              <p className="text-sm text-orange-600 dark:text-orange-300">{pending.customer_name || 'Guest'}</p>
+                            </div>
+                            <Badge className="bg-orange-500 text-white">
+                              {pending.status || 'Pending'}
+                            </Badge>
+                          </div>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex items-center gap-2 text-orange-700 dark:text-orange-300">
+                              <MapPin className="h-3 w-3" />
+                              <span>{pending.delivery_address || 'Address not specified'}</span>
+                            </div>
+                            {pending.estimated_delivery_time && (
+                              <div className="flex items-center gap-2 text-orange-700 dark:text-orange-300">
+                                <Clock className="h-3 w-3" />
+                                <span>ETA: {formatDateTime(pending.estimated_delivery_time)}</span>
+                              </div>
+                            )}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
                 </div>
               )}
 
@@ -1823,45 +1983,59 @@ export default function CustomerDashboard() {
             <div className="glass-card p-6">
               <h2 className="text-2xl font-bold gradient-text mb-6">Analytics Dashboard</h2>
               
-              {/* Order Statistics */}
+              {/* Enhanced Order Statistics */}
               {orderStats && (
                 <div className="mb-8">
-                  <h3 className="text-xl font-semibold mb-4">Order Statistics</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                  <h3 className="text-xl font-semibold mb-4">Order Statistics Overview</h3>
+                  <div className="grid grid-cols-2 md:grid-cols-6 gap-4">
                     <Card className="text-center p-4">
                       <CardContent>
                         <Package className="h-8 w-8 mx-auto mb-2 text-blue-500" />
-                        <p className="text-2xl font-bold">{orderStats.total_orders || 0}</p>
-                        <p className="text-sm text-muted-foreground">Total Orders</p>
+                        <p className="text-2xl font-bold">{orderStats.total || 0}</p>
+                        <p className="text-sm text-muted-foreground">Total</p>
                       </CardContent>
                     </Card>
                     <Card className="text-center p-4">
                       <CardContent>
-                        <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-500" />
-                        <p className="text-2xl font-bold">{orderStats.completed_orders || 0}</p>
-                        <p className="text-sm text-muted-foreground">Completed</p>
-                      </CardContent>
-                    </Card>
-                    <Card className="text-center p-4">
-                      <CardContent>
-                        <Clock className="h-8 w-8 mx-auto mb-2 text-yellow-500" />
-                        <p className="text-2xl font-bold">{orderStats.pending_orders || 0}</p>
+                        <Clock className="h-8 w-8 mx-auto mb-2 text-orange-500" />
+                        <p className="text-2xl font-bold">{orderStats.pending || 0}</p>
                         <p className="text-sm text-muted-foreground">Pending</p>
                       </CardContent>
                     </Card>
                     <Card className="text-center p-4">
                       <CardContent>
-                        <DollarSign className="h-8 w-8 mx-auto mb-2 text-purple-500" />
-                        <p className="text-2xl font-bold">৳{orderStats.total_revenue || '0.00'}</p>
-                        <p className="text-sm text-muted-foreground">Total Revenue</p>
+                        <CheckCircle className="h-8 w-8 mx-auto mb-2 text-blue-600" />
+                        <p className="text-2xl font-bold">{orderStats.confirmed || 0}</p>
+                        <p className="text-sm text-muted-foreground">Confirmed</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="text-center p-4">
+                      <CardContent>
+                        <Utensils className="h-8 w-8 mx-auto mb-2 text-purple-500" />
+                        <p className="text-2xl font-bold">{orderStats.preparing || 0}</p>
+                        <p className="text-sm text-muted-foreground">Preparing</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="text-center p-4">
+                      <CardContent>
+                        <Utensils className="h-8 w-8 mx-auto mb-2 text-green-600" />
+                        <p className="text-2xl font-bold">{orderStats.served || 0}</p>
+                        <p className="text-sm text-muted-foreground">Served</p>
+                      </CardContent>
+                    </Card>
+                    <Card className="text-center p-4">
+                      <CardContent>
+                        <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-500" />
+                        <p className="text-2xl font-bold">{orderStats.completed || 0}</p>
+                        <p className="text-sm text-muted-foreground">Completed</p>
                       </CardContent>
                     </Card>
                   </div>
                 </div>
               )}
 
-              {/* Combined Statistics Overview */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {/* Enhanced Combined Statistics Overview */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {/* Payment Analytics */}
                 {paymentStats && (
                   <Card className="p-6">
@@ -1873,16 +2047,20 @@ export default function CustomerDashboard() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="flex justify-between">
-                        <span>Total Paid:</span>
-                        <span className="font-bold">৳{paymentStats.total_paid || '0.00'}</span>
+                        <span>Total Revenue:</span>
+                        <span className="font-bold">৳{paymentStats.total_revenue || '0.00'}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Average Payment:</span>
-                        <span className="font-bold">৳{paymentStats.avg_payment || '0.00'}</span>
+                        <span>Completed:</span>
+                        <span className="font-bold text-green-600">{paymentStats.completed || 0}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span>Payment Count:</span>
-                        <span className="font-bold">{paymentStats.total_payments || 0}</span>
+                        <span>Pending:</span>
+                        <span className="font-bold text-orange-600">{paymentStats.pending || 0}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Refunded:</span>
+                        <span className="font-bold text-red-600">{paymentStats.refunded || 0}</span>
                       </div>
                     </CardContent>
                   </Card>
@@ -1900,19 +2078,65 @@ export default function CustomerDashboard() {
                     <CardContent className="space-y-4">
                       <div className="flex justify-between">
                         <span>Total Deliveries:</span>
-                        <span className="font-bold">{deliveryStats.total_deliveries || 0}</span>
+                        <span className="font-bold">{deliveryStats.total || 0}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Success Rate:</span>
-                        <span className="font-bold">
-                          {deliveryStats.total_deliveries > 0 
-                            ? Math.round((deliveryStats.completed_deliveries / deliveryStats.total_deliveries) * 100) 
+                        <span className="font-bold text-green-600">
+                          {deliveryStats.total && deliveryStats.total > 0 
+                            ? Math.round(((deliveryStats.Delivered || 0) / deliveryStats.total) * 100) 
                             : 0}%
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span>In Progress:</span>
-                        <span className="font-bold">{deliveryStats.pending_deliveries || 0}</span>
+                        <span>Out for Delivery:</span>
+                        <span className="font-bold text-blue-600">{deliveryStats["Out for Delivery"] || 0}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Cancelled:</span>
+                        <span className="font-bold text-red-600">{deliveryStats.Cancelled || 0}</span>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+
+                {/* Customer Summary */}
+                {orderStats && paymentStats && (
+                  <Card className="p-6">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2">
+                        <User className="h-5 w-5" />
+                        Customer Summary
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="space-y-4">
+                      <div className="flex justify-between">
+                        <span>Total Orders:</span>
+                        <span className="font-bold">{orderStats.total || 0}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Total Spent:</span>
+                        <span className="font-bold text-primary">৳{totalMoneyUtilized.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Unpaid Amount:</span>
+                        <span className="font-bold text-red-600">৳{unpaidAmount.toFixed(2)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Avg Order Value:</span>
+                        <span className="font-bold">
+                          ৳{orderStats.total && orderStats.total > 0 
+                            ? (totalMoneyUtilized / orderStats.total).toFixed(2) 
+                            : '0.00'}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Completion Rate:</span>
+                        <span className="font-bold text-green-600">
+                          {orderStats.total && orderStats.total > 0 
+                            ? Math.round(((orderStats.completed || 0) / orderStats.total) * 100) 
+                            : 0}%
+                        </span>
                       </div>
                     </CardContent>
                   </Card>

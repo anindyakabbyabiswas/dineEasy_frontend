@@ -37,6 +37,9 @@ export type { ConfirmOnlinePaymentRequest } from './models/ConfirmOnlinePaymentR
 export type { CreateEmployeeRequest } from './models/CreateEmployeeRequest';
 export type { CreateEmployeeResponse } from './models/CreateEmployeeResponse';
 export type { CustomerInfoResponse } from './models/CustomerInfoResponse';
+export type { CustomerPaymentDetail } from './models/CustomerPaymentDetail';
+export type { CustomerPaymentResponse } from './models/CustomerPaymentResponse';
+export type { CustomerPaymentSummary } from './models/CustomerPaymentSummary';
 export type { CustomerProfileUpdateResponse } from './models/CustomerProfileUpdateResponse';
 export type { CustomerUpdateRequest } from './models/CustomerUpdateRequest';
 export type { DeliveryCancelRequest } from './models/DeliveryCancelRequest';

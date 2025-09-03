@@ -4,6 +4,7 @@
 /* eslint-disable */
 import type { api__payment__schema__MessageResponse } from '../models/api__payment__schema__MessageResponse';
 import type { CollectPaymentRequest } from '../models/CollectPaymentRequest';
+import type { CustomerPaymentResponse } from '../models/CustomerPaymentResponse';
 import type { PaymentConfirmRequest } from '../models/PaymentConfirmRequest';
 import type { PaymentListResponse } from '../models/PaymentListResponse';
 import type { PaymentResponse } from '../models/PaymentResponse';
@@ -106,6 +107,18 @@ export class PaymentManagementService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/payments/pending/list',
+        });
+    }
+    /**
+     * Get customer payment summary
+     * Get comprehensive payment summary for the authenticated customer including total paid, unpaid, and pending payments
+     * @returns CustomerPaymentResponse Successful Response
+     * @throws ApiError
+     */
+    public static getCustomerPaymentSummaryEndpointPaymentsCustomerSummaryGet(): CancelablePromise<CustomerPaymentResponse> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/payments/customer/summary',
         });
     }
     /**

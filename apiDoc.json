@@ -1501,7 +1501,7 @@
                     "Tables & Sessions"
                 ],
                 "summary": "Get active sessions",
-                "description": "Get all currently active table sessions (any authenticated user)",
+                "description": "Get active table sessions with proper authorization:\n- Staff (admin, manager, waiter, chef) can see all active sessions\n- Customers can only see sessions where they have orders",
                 "operationId": "list_active_sessions",
                 "security": [
                     {
@@ -4219,6 +4219,33 @@
                 ]
             }
         },
+        "/payments/customer/summary": {
+            "get": {
+                "tags": [
+                    "Payment Management"
+                ],
+                "summary": "Get customer payment summary",
+                "description": "Get comprehensive payment summary for the authenticated customer including total paid, unpaid, and pending payments",
+                "operationId": "get_customer_payment_summary_endpoint_payments_customer_summary_get",
+                "responses": {
+                    "200": {
+                        "description": "Successful Response",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/CustomerPaymentResponse"
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": [
+                    {
+                        "HTTPBearer": []
+                    }
+                ]
+            }
+        },
         "/payments/payment/{payment_id}/status": {
             "patch": {
                 "tags": [
@@ -5472,6 +5499,20 @@
                         ],
                         "title": "Delivery Address",
                         "description": "Required for delivery orders"
+                    },
+                    "transaction_id": {
+                        "anyOf": [
+                            {
+                                "type": "string",
+                                "maxLength": 50,
+                                "minLength": 5
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Transaction Id",
+                        "description": "Transaction ID for online payments"
                     }
                 },
                 "type": "object",
@@ -5715,6 +5756,165 @@
                     "created_at"
                 ],
                 "title": "CustomerInfoResponse"
+            },
+            "CustomerPaymentDetail": {
+                "properties": {
+                    "payment_id": {
+                        "type": "integer",
+                        "title": "Payment Id"
+                    },
+                    "order_id": {
+                        "type": "integer",
+                        "title": "Order Id"
+                    },
+                    "amount": {
+                        "type": "string",
+                        "title": "Amount"
+                    },
+                    "payment_type": {
+                        "$ref": "#/components/schemas/PaymentType"
+                    },
+                    "payment_method": {
+                        "$ref": "#/components/schemas/PaymentMethod"
+                    },
+                    "payment_status": {
+                        "$ref": "#/components/schemas/PaymentStatus"
+                    },
+                    "transaction": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Transaction"
+                    },
+                    "created_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Created At"
+                    },
+                    "updated_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "title": "Updated At"
+                    },
+                    "order_type": {
+                        "$ref": "#/components/schemas/OrderType"
+                    },
+                    "order_status": {
+                        "$ref": "#/components/schemas/OrderStatus"
+                    },
+                    "table_number": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Table Number"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "payment_id",
+                    "order_id",
+                    "amount",
+                    "payment_type",
+                    "payment_method",
+                    "payment_status",
+                    "transaction",
+                    "created_at",
+                    "updated_at",
+                    "order_type",
+                    "order_status",
+                    "table_number"
+                ],
+                "title": "CustomerPaymentDetail",
+                "description": "Individual payment detail for customer summary"
+            },
+            "CustomerPaymentResponse": {
+                "properties": {
+                    "summary": {
+                        "$ref": "#/components/schemas/CustomerPaymentSummary"
+                    },
+                    "payments": {
+                        "additionalProperties": {
+                            "items": {
+                                "$ref": "#/components/schemas/CustomerPaymentDetail"
+                            },
+                            "type": "array"
+                        },
+                        "type": "object",
+                        "title": "Payments",
+                        "description": "Payments categorized by status: paid, pending, refunded"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "summary",
+                    "payments"
+                ],
+                "title": "CustomerPaymentResponse",
+                "description": "Complete customer payment summary response"
+            },
+            "CustomerPaymentSummary": {
+                "properties": {
+                    "total_amount": {
+                        "type": "string",
+                        "title": "Total Amount"
+                    },
+                    "total_paid": {
+                        "type": "string",
+                        "title": "Total Paid"
+                    },
+                    "total_pending": {
+                        "type": "string",
+                        "title": "Total Pending"
+                    },
+                    "total_refunded": {
+                        "type": "string",
+                        "title": "Total Refunded"
+                    },
+                    "unpaid_amount": {
+                        "type": "string",
+                        "title": "Unpaid Amount"
+                    },
+                    "payment_count": {
+                        "type": "integer",
+                        "title": "Payment Count"
+                    },
+                    "paid_count": {
+                        "type": "integer",
+                        "title": "Paid Count"
+                    },
+                    "pending_count": {
+                        "type": "integer",
+                        "title": "Pending Count"
+                    },
+                    "refunded_count": {
+                        "type": "integer",
+                        "title": "Refunded Count"
+                    }
+                },
+                "type": "object",
+                "required": [
+                    "total_amount",
+                    "total_paid",
+                    "total_pending",
+                    "total_refunded",
+                    "unpaid_amount",
+                    "payment_count",
+                    "paid_count",
+                    "pending_count",
+                    "refunded_count"
+                ],
+                "title": "CustomerPaymentSummary",
+                "description": "Summary totals for customer payments"
             },
             "CustomerProfileUpdateResponse": {
                 "properties": {

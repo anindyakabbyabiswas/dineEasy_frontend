@@ -17,5 +17,9 @@ export type CheckoutRequest = {
      * Required for delivery orders
      */
     delivery_address?: (string | null);
+    /**
+     * Transaction ID for online payments
+     */
+    transaction_id?: (string | null);
 };
 

@@ -218,7 +218,9 @@ export class TablesSessionsService {
     }
     /**
      * Get active sessions
-     * Get all currently active table sessions (any authenticated user)
+     * Get active table sessions with proper authorization:
+     * - Staff (admin, manager, waiter, chef) can see all active sessions
+     * - Customers can only see sessions where they have orders
      * @param limit
      * @param offset
      * @returns ActiveSessionItem Successful Response
