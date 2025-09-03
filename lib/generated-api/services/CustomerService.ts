@@ -5,7 +5,8 @@
 import type { CustomerInfoResponse } from '../models/CustomerInfoResponse';
 import type { CustomerProfileUpdateResponse } from '../models/CustomerProfileUpdateResponse';
 import type { CustomerUpdateRequest } from '../models/CustomerUpdateRequest';
-import type { OAuthUpdateRequest } from '../models/OAuthUpdateRequest';
+import type { GoogleLoginRequest } from '../models/GoogleLoginRequest';
+import type { OAuthUpdateResponse } from '../models/OAuthUpdateResponse';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -44,14 +45,15 @@ export class CustomerService {
     }
     /**
      * Replace My Oauth
-     * Replace customer's OAuth provider with error handling
+     * Update customer's OAuth account by providing a new ID token from frontend.
+     * Uses the same OAuth verification mechanism as login.
      * @param requestBody
-     * @returns CustomerProfileUpdateResponse Successful Response
+     * @returns OAuthUpdateResponse Successful Response
      * @throws ApiError
      */
     public static replaceMyOauthCustomerOauthPut(
-        requestBody: OAuthUpdateRequest,
-    ): CancelablePromise<CustomerProfileUpdateResponse> {
+        requestBody: GoogleLoginRequest,
+    ): CancelablePromise<OAuthUpdateResponse> {
         return __request(OpenAPI, {
             method: 'PUT',
             url: '/customer/oauth',

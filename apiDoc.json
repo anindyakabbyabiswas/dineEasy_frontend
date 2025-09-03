@@ -969,13 +969,13 @@
                     "Customer"
                 ],
                 "summary": "Replace My Oauth",
-                "description": "Replace customer's OAuth provider with error handling",
+                "description": "Update customer's OAuth account by providing a new ID token from frontend.\nUses the same OAuth verification mechanism as login.",
                 "operationId": "replace_my_oauth_customer_oauth_put",
                 "requestBody": {
                     "content": {
                         "application/json": {
                             "schema": {
-                                "$ref": "#/components/schemas/OAuthUpdateRequest"
+                                "$ref": "#/components/schemas/GoogleLoginRequest"
                             }
                         }
                     },
@@ -987,7 +987,7 @@
                         "content": {
                             "application/json": {
                                 "schema": {
-                                    "$ref": "#/components/schemas/CustomerProfileUpdateResponse"
+                                    "$ref": "#/components/schemas/OAuthUpdateResponse"
                                 }
                             }
                         }
@@ -6971,26 +6971,45 @@
                 "title": "MenuItemUpdate",
                 "description": "Model for updating menu items (all fields optional except updated_by)"
             },
-            "OAuthUpdateRequest": {
+            "OAuthUpdateResponse": {
                 "properties": {
-                    "provider": {
+                    "success": {
+                        "type": "boolean",
+                        "title": "Success"
+                    },
+                    "message": {
                         "type": "string",
-                        "const": "google",
-                        "title": "Provider",
-                        "default": "google"
+                        "title": "Message"
+                    },
+                    "provider": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Provider"
                     },
                     "oauth_email": {
-                        "type": "string",
-                        "format": "email",
-                        "title": "Oauth Email",
-                        "description": "New OAuth email address"
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "title": "Oauth Email"
                     }
                 },
                 "type": "object",
                 "required": [
-                    "oauth_email"
+                    "success",
+                    "message"
                 ],
-                "title": "OAuthUpdateRequest"
+                "title": "OAuthUpdateResponse"
             },
             "OrderCancelRequest": {
                 "properties": {

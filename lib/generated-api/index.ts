@@ -66,7 +66,7 @@ export type { LogoutRequest } from './models/LogoutRequest';
 export type { LogoutResponse } from './models/LogoutResponse';
 export type { MenuItemCreate } from './models/MenuItemCreate';
 export type { MenuItemUpdate } from './models/MenuItemUpdate';
-export type { OAuthUpdateRequest } from './models/OAuthUpdateRequest';
+export type { OAuthUpdateResponse } from './models/OAuthUpdateResponse';
 export type { OrderCancelRequest } from './models/OrderCancelRequest';
 export type { OrderItemRequest } from './models/OrderItemRequest';
 export type { OrderItemResponse } from './models/OrderItemResponse';

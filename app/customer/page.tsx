@@ -62,6 +62,7 @@ import {
   FileText,
   Star
 } from 'lucide-react'
+import { GoogleLogin } from '@react-oauth/google'
 
 // Import generated API services
 import { 
@@ -72,6 +73,11 @@ import {
   PaymentManagementService,
   DeliveryManagementService,
   TablesSessionsService,
+  AuthenticationService,
+  AuthenticationLogoutService,
+  CustomerAuthenticationService,
+  EmployeeAuthenticationService,
+  TokenManagementService,
   OrderType,
   OrderStatus,
   DeliveryStatus,
@@ -93,8 +99,15 @@ import {
   type PaymentStatsResponse,
   type PendingDeliveryResponse,
   type DeliveryResponse,
-  type CustomerPaymentResponse,
-  type CustomerPaymentSummary
+  type CustomerPaymentSummary,
+  type LoginHistoryResponse,
+  type LogoutRequest,
+  type LogoutResponse,
+  type RefreshTokenRequest,
+  type EmployeeLoginRequest,
+  type GoogleLoginRequest,
+  type Token,
+  type OAuthUpdateResponse
 } from '@/lib/generated-api'
 
 // Enhanced Types with more details
@@ -184,6 +197,13 @@ export default function CustomerDashboard() {
   const [unpaidAmount, setUnpaidAmount] = useState<number>(0)
   const [customerPaymentSummary, setCustomerPaymentSummary] = useState<CustomerPaymentSummary | null>(null)
   const [deliveryDetails, setDeliveryDetails] = useState<Map<number, DeliveryResponse>>(new Map())
+  const [loginHistory, setLoginHistory] = useState<LoginHistoryResponse | null>(null)
+  
+  // OAuth Update States
+  const [isUpdatingOAuth, setIsUpdatingOAuth] = useState(false)
+  const [showOAuthUpdate, setShowOAuthUpdate] = useState(false)
+  const [oauthUpdateMessage, setOAuthUpdateMessage] = useState<string>('')
+  
   const [currentProfile, setCurrentProfile] = useState<any>(null)
   const [activeSessions, setActiveSessions] = useState<any[]>([])
 
@@ -219,6 +239,7 @@ export default function CustomerDashboard() {
         fetchOrderStats()
         fetchPaymentStats()
         fetchCustomerPaymentSummary()
+        fetchLoginHistory()
         fetchDeliveryStats()
       }, 30000)
       return () => clearInterval(interval)
@@ -385,9 +406,45 @@ export default function CustomerDashboard() {
     }
   }, [showAlert])
 
-  const fetchLoginActivities = async () => {
+  const fetchLoginActivities = useCallback(async () => {
     try {
-      // Mock data for login activities (implement actual API when available)
+      // Use actual API for login history if available, otherwise fallback to mock
+      if (loginHistory && loginHistory.records) {
+        // Convert the login history records into login activities format
+        const activities: LoginActivity[] = loginHistory.records
+          .map((record) => ({
+            id: record.login_id,
+            login_time: record.login_time,
+            ip_address: record.ip_address,
+            device: `${record.auth_type === 'oauth' ? 'OAuth Login' : 'Password Login'} - ${record.status === 'success' ? 'Success' : 'Failed'}`,
+            location: undefined // Not provided in the login history API
+          }))
+          .slice(0, 10) // Limit to 10 most recent activities
+        
+        setLoginActivities(activities)
+      } else {
+        // Fallback to mock data when login history is not available
+        const activities: LoginActivity[] = [
+          {
+            id: 1,
+            login_time: new Date().toISOString(),
+            ip_address: "192.168.1.100",
+            device: "Chrome on MacOS",
+            location: "Dhaka, Bangladesh"
+          },
+          {
+            id: 2,
+            login_time: new Date(Date.now() - 86400000).toISOString(),
+            ip_address: "192.168.1.101",
+            device: "Safari on iPhone",
+            location: "Chittagong, Bangladesh"
+          }
+        ]
+        setLoginActivities(activities)
+      }
+    } catch (err) {
+      console.error('Failed to fetch login activities:', err)
+      // Fallback to mock data on error
       const activities: LoginActivity[] = [
         {
           id: 1,
@@ -395,20 +452,11 @@ export default function CustomerDashboard() {
           ip_address: "192.168.1.100",
           device: "Chrome on MacOS",
           location: "Dhaka, Bangladesh"
-        },
-        {
-          id: 2,
-          login_time: new Date(Date.now() - 86400000).toISOString(),
-          ip_address: "192.168.1.101",
-          device: "Safari on iPhone",
-          location: "Chittagong, Bangladesh"
         }
       ]
       setLoginActivities(activities)
-    } catch (err) {
-      console.error('Failed to fetch login activities:', err)
     }
-  }
+  }, [loginHistory])
 
   // Comprehensive API Integration Functions
   const fetchPayments = useCallback(async () => {
@@ -623,6 +671,89 @@ export default function CustomerDashboard() {
     } catch (error) {
       console.error('Failed to fetch customer payment summary:', error)
     }
+  }
+
+  // Fetch login history for profile section
+  const fetchLoginHistory = async () => {
+    try {
+      const response = await AuthenticationService.getUserLoginHistoryLoginLoginHistoryGet(50)
+      setLoginHistory(response)
+    } catch (error) {
+      console.error('Failed to fetch login history:', error)
+      setLoginHistory(null)
+    }
+  }
+
+  // Update OAuth account with new Google ID token
+  const updateOAuthAccount = async (idToken: string) => {
+    try {
+      setIsUpdatingOAuth(true)
+      setOAuthUpdateMessage('')
+      
+      const response = await CustomerService.replaceMyOauthCustomerOauthPut({
+        id_token: idToken
+      })
+      
+      if (response.success) {
+        setOAuthUpdateMessage(`OAuth account updated successfully! ${response.message}`)
+        if (response.oauth_email) {
+          setOAuthUpdateMessage(prev => `${prev} New email: ${response.oauth_email}`)
+        }
+        
+        // Refresh customer details to reflect changes
+        await fetchCustomerDetails()
+        
+        // Close the update dialog after a delay
+        setTimeout(() => {
+          setShowOAuthUpdate(false)
+          setOAuthUpdateMessage('')
+        }, 3000)
+      } else {
+        setOAuthUpdateMessage(`Update failed: ${response.message}`)
+      }
+    } catch (error) {
+      console.error('Failed to update OAuth account:', error)
+      setOAuthUpdateMessage('Failed to update OAuth account. Please try again.')
+    } finally {
+      setIsUpdatingOAuth(false)
+    }
+  }
+
+  // Handle Google OAuth success for account update
+  const handleGoogleOAuthUpdate = async (credentialResponse: { credential?: string; clientId?: string }) => {
+    try {
+      if (credentialResponse.credential) {
+        console.log('🔐 Google OAuth credential received for account update...')
+        await updateOAuthAccount(credentialResponse.credential)
+        console.log('✅ OAuth account update successful!')
+      } else {
+        console.log('❌ No credential in response:', credentialResponse)
+        setOAuthUpdateMessage('No credential received from Google')
+      }
+    } catch (err) {
+      console.error('❌ Google OAuth update failed:', err)
+      const errorMessage = err instanceof Error ? err.message : 'Google OAuth update failed. Please try again.'
+      setOAuthUpdateMessage(`Error: ${errorMessage}`)
+    }
+  }
+
+  // Handle Google OAuth error for account update
+  const handleGoogleOAuthError = () => {
+    console.error('❌ Google OAuth update failed')
+    setOAuthUpdateMessage('Google OAuth update failed. Please try again.')
+  }
+
+  // Handle Google OAuth flow (this would integrate with Google's OAuth library)
+  const initiateOAuthUpdate = () => {
+    setShowOAuthUpdate(true)
+    
+    // In a real implementation, you would integrate with Google OAuth library
+    // For now, we'll show a modal where user can paste their ID token
+    // In production, this would be:
+    // 1. Initialize Google OAuth
+    // 2. Open Google OAuth popup/redirect
+    // 3. Get the ID token from the response
+    // 4. Call updateOAuthAccount with the token
   }
 
   const fetchDeliveryStats = async () => {
@@ -973,7 +1104,12 @@ export default function CustomerDashboard() {
     fetchPendingDeliveries()
     fetchCurrentProfile()
     fetchCustomerActiveSession()
-  }, [fetchOrders, fetchMenuItems, fetchCustomerDetails, fetchDeliveries, fetchPayments, fetchPendingDeliveries])
+  }, [fetchOrders, fetchMenuItems, fetchCustomerDetails, fetchDeliveries, fetchPayments, fetchPendingDeliveries, fetchLoginActivities])
+
+  // Update login activities when login history data changes
+  useEffect(() => {
+    fetchLoginActivities()
+  }, [fetchLoginActivities, loginHistory])
 
   // Enhanced Order Details Functions
   const viewOrderDetails = async (orderId: number) => {
@@ -2305,6 +2441,100 @@ export default function CustomerDashboard() {
                         </div>
                       </CardContent>
                     </Card>
+
+                    {/* Login History Summary */}
+                    <Card className="floating-card">
+                      <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                          <Activity className="h-5 w-5" />
+                          Login History
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          {loginHistory ? (
+                            <>
+                              <div className="flex justify-between">
+                                <span>Total Records:</span>
+                                <span className="font-bold text-green-600">
+                                  {loginHistory.total_records}
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Recent Activities:</span>
+                                <span className="font-bold">{loginHistory.records.length}</span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>Account:</span>
+                                <span className="font-bold text-blue-600">
+                                  {loginHistory.user_name}
+                                </span>
+                              </div>
+                              <div className="flex justify-between">
+                                <span>History Status:</span>
+                                <Badge variant="outline" className="text-green-600 border-green-600">
+                                  Available
+                                </Badge>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="flex justify-between">
+                                <span>History Status:</span>
+                                <Badge variant="outline" className="text-amber-600 border-amber-600">
+                                  Loading...
+                                </Badge>
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                Fetching login history data
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    {/* OAuth Account Update */}
+                    <Card className="floating-card">
+                      <CardHeader>
+                        <CardTitle className="text-lg flex items-center gap-2">
+                          <User className="h-5 w-5" />
+                          OAuth Account
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="space-y-3">
+                          <div className="flex justify-between">
+                            <span>Provider:</span>
+                            <Badge variant="outline" className="text-blue-600 border-blue-600">
+                              Google
+                            </Badge>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Account Email:</span>
+                            <span className="font-medium text-sm">
+                              {customerDetails?.email || 'Not available'}
+                            </span>
+                          </div>
+                          <Button
+                            onClick={initiateOAuthUpdate}
+                            variant="outline"
+                            size="sm"
+                            className="w-full"
+                          >
+                            <RefreshCw className="h-4 w-4 mr-2" />
+                            Update Google Account
+                          </Button>
+                          {oauthUpdateMessage && (
+                            <Alert>
+                              <AlertDescription className="text-sm">
+                                {oauthUpdateMessage}
+                              </AlertDescription>
+                            </Alert>
+                          )}
+                        </div>
+                      </CardContent>
+                    </Card>
                   </div>
                 </div>
               )}
@@ -2312,10 +2542,23 @@ export default function CustomerDashboard() {
 
             {/* Login Activity */}
             <div className="glass-card p-6">
-              <h3 className="text-xl font-bold mb-4 flex items-center gap-2">
-                <Activity className="h-5 w-5" />
-                Recent Login Activity
-              </h3>
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-xl font-bold flex items-center gap-2">
+                  <Activity className="h-5 w-5" />
+                  Recent Login Activity
+                </h3>
+                <Button
+                  onClick={() => {
+                    fetchLoginHistory()
+                    fetchLoginActivities()
+                  }}
+                  variant="outline"
+                  size="sm"
+                >
+                  <RefreshCw className="h-4 w-4 mr-2" />
+                  Refresh
+                </Button>
+              </div>
               <div className="space-y-3">
                 {loginActivities.map((activity) => (
                   <Card key={activity.id} className="floating-card">
@@ -2330,7 +2573,20 @@ export default function CustomerDashboard() {
                         </div>
                         <div className="text-right">
                           <p className="text-sm">{formatDateTime(activity.login_time)}</p>
-                          <Badge variant="outline">Active</Badge>
+                          <Badge 
+                            variant="outline" 
+                            className={
+                              activity.device.includes('Success') 
+                                ? "text-green-600 border-green-600" 
+                                : activity.device.includes('Failed') 
+                                ? "text-red-600 border-red-600" 
+                                : "text-blue-600 border-blue-600"
+                            }
+                          >
+                            {activity.device.includes('Success') ? 'Success' : 
+                             activity.device.includes('Failed') ? 'Failed' : 
+                             'Active'}
+                          </Badge>
                         </div>
                       </div>
                     </CardContent>
@@ -3093,6 +3349,104 @@ export default function CustomerDashboard() {
                 <p className="text-red-600 dark:text-red-400 text-sm mt-2">Please try refreshing or contact support if the issue persists</p>
               </div>
             )}
+          </DialogContent>
+        </Dialog>
+
+        {/* OAuth Update Dialog */}
+        <Dialog open={showOAuthUpdate} onOpenChange={setShowOAuthUpdate}>
+          <DialogContent className="max-w-md bg-gradient-to-br from-blue-50 via-purple-50 to-pink-50 dark:from-blue-900/30 dark:via-purple-900/30 dark:to-pink-900/30 border-2 border-gradient-to-r from-blue-200 to-purple-200 dark:from-blue-700 dark:to-purple-700 shadow-2xl backdrop-blur-sm">
+            <DialogHeader className="bg-gradient-to-r from-blue-600 to-purple-600 dark:from-blue-700 dark:to-purple-700 -m-6 mb-6 p-6 rounded-t-lg">
+              <DialogTitle className="text-xl font-bold text-white flex items-center gap-3">
+                <div className="p-2 bg-white/20 rounded-lg">
+                  <User className="h-5 w-5" />
+                </div>
+                Update Google Account
+              </DialogTitle>
+              <DialogDescription className="text-blue-100 dark:text-purple-100">
+                Update your Google OAuth account connection
+              </DialogDescription>
+            </DialogHeader>
+
+            <div className="space-y-4">
+              <div className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 p-4 rounded-xl border border-amber-200 dark:border-amber-700">
+                <div className="text-sm text-amber-800 dark:text-amber-200">
+                  <strong>How it works:</strong>
+                  <ol className="list-decimal list-inside mt-2 space-y-1">
+                    <li>Click "Continue with Google" below</li>
+                    <li>Sign in with your new Google account</li>
+                    <li>We'll verify and update your account connection</li>
+                  </ol>
+                </div>
+              </div>
+
+              {/* Current Account Info */}
+              <div className="bg-white/60 dark:bg-gray-800/60 p-3 rounded-lg border">
+                <div className="text-sm">
+                  <div className="font-medium text-gray-700 dark:text-gray-300">Current Account:</div>
+                  <div className="text-gray-600 dark:text-gray-400 mt-1">
+                    {customerDetails?.email || 'Not available'}
+                  </div>
+                </div>
+              </div>
+
+              {/* Google OAuth Component */}
+              <div className="space-y-3">
+                <div className="text-sm font-medium text-gray-700 dark:text-gray-300 text-center">
+                  Sign in with your new Google account:
+                </div>
+                <div className="flex justify-center">
+                  <GoogleLogin
+                    onSuccess={handleGoogleOAuthUpdate}
+                    onError={handleGoogleOAuthError}
+                    theme="filled_blue"
+                    size="large"
+                    text="signin_with"
+                    shape="rectangular"
+                  />
+                </div>
+                <div className="text-xs text-gray-500 dark:text-gray-400 text-center">
+                  This will replace your current Google account connection.
+                </div>
+              </div>
+
+              {oauthUpdateMessage && (
+                <Alert className={`${oauthUpdateMessage.includes('Error') || oauthUpdateMessage.includes('failed') 
+                  ? 'border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-900/30' 
+                  : 'border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-900/30'}`}>
+                  {oauthUpdateMessage.includes('Error') || oauthUpdateMessage.includes('failed') ? (
+                    <AlertCircle className="h-4 w-4 text-red-600 dark:text-red-400" />
+                  ) : (
+                    <CheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
+                  )}
+                  <AlertDescription className={`${oauthUpdateMessage.includes('Error') || oauthUpdateMessage.includes('failed')
+                    ? 'text-red-800 dark:text-red-200'
+                    : 'text-green-800 dark:text-green-200'}`}>
+                    {oauthUpdateMessage}
+                  </AlertDescription>
+                </Alert>
+              )}
+            </div>
+
+            <DialogFooter className="space-x-2">
+              <Button
+                onClick={() => {
+                  setShowOAuthUpdate(false)
+                  setOAuthUpdateMessage('')
+                }}
+                variant="outline"
+                disabled={isUpdatingOAuth}
+                className="w-full"
+              >
+                {isUpdatingOAuth ? (
+                  <>
+                    <RefreshCw className="h-4 w-4 mr-2 animate-spin" />
+                    Updating Account...
+                  </>
+                ) : (
+                  'Close'
+                )}
+              </Button>
+            </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
