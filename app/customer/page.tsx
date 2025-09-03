@@ -74,6 +74,7 @@ import {
   TablesSessionsService,
   OrderType,
   OrderStatus,
+  DeliveryStatus,
   PaymentMethod,
   PaymentType,
   PaymentStatus,
@@ -182,6 +183,7 @@ export default function CustomerDashboard() {
   const [totalMoneyUtilized, setTotalMoneyUtilized] = useState<number>(0)
   const [unpaidAmount, setUnpaidAmount] = useState<number>(0)
   const [customerPaymentSummary, setCustomerPaymentSummary] = useState<CustomerPaymentSummary | null>(null)
+  const [deliveryDetails, setDeliveryDetails] = useState<Map<number, DeliveryResponse>>(new Map())
   const [currentProfile, setCurrentProfile] = useState<any>(null)
   const [activeSessions, setActiveSessions] = useState<any[]>([])
 
@@ -456,6 +458,126 @@ export default function CustomerDashboard() {
       setLoading(false)
     }
   }, [showAlert])
+
+  // Fetch detailed delivery information by order ID
+  const fetchDeliveryDetails = async (orderId: number): Promise<DeliveryResponse | null> => {
+    try {
+      const response = await DeliveryManagementService.getDeliveryByOrderEndpointDeliveriesOrderOrderIdGet(orderId)
+      return response
+    } catch (error) {
+      console.error(`Failed to fetch delivery details for order ${orderId}:`, error)
+      return null
+    }
+  }
+
+  // Load delivery details for multiple orders
+  const loadDeliveryDetails = async (orderIds: number[]) => {
+    const detailsMap = new Map(deliveryDetails)
+    
+    for (const orderId of orderIds) {
+      if (!detailsMap.has(orderId)) {
+        const details = await fetchDeliveryDetails(orderId)
+        if (details) {
+          detailsMap.set(orderId, details)
+        }
+      }
+    }
+    
+    setDeliveryDetails(detailsMap)
+  }
+
+  // Component to display delivery information with detailed address
+  const DeliveryCard = ({ delivery }: { delivery: DeliveryResponse }) => {
+    const [detailedInfo, setDetailedInfo] = useState<DeliveryResponse | null>(null)
+    const [loadingDetails, setLoadingDetails] = useState(false)
+
+    useEffect(() => {
+      const loadDetails = async () => {
+        // Check if we already have details in state
+        const existingDetails = deliveryDetails.get(delivery.order_id)
+        if (existingDetails) {
+          setDetailedInfo(existingDetails)
+          return
+        }
+
+        // Fetch details for this order
+        setLoadingDetails(true)
+        const details = await fetchDeliveryDetails(delivery.order_id)
+        if (details) {
+          setDetailedInfo(details)
+          // Update the global state
+          const newDetailsMap = new Map(deliveryDetails)
+          newDetailsMap.set(delivery.order_id, details)
+          setDeliveryDetails(newDetailsMap)
+        }
+        setLoadingDetails(false)
+      }
+
+      loadDetails()
+    }, [delivery.order_id])
+
+    const displayInfo = detailedInfo || delivery
+
+    return (
+      <Card className="floating-card">
+        <CardContent className="p-4">
+          <div className="flex justify-between items-start mb-4">
+            <div>
+              <p className="font-semibold">Delivery #{delivery.order_id}</p>
+              <p className="text-sm text-muted-foreground">
+                Order #{delivery.order_id}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {formatDateTime(delivery.created_at)}
+              </p>
+            </div>
+            <Badge className={`${
+              displayInfo.status === DeliveryStatus.DELIVERED ? 'bg-green-500' : 
+              displayInfo.status === DeliveryStatus.OUT_FOR_DELIVERY ? 'bg-blue-500' : 
+              displayInfo.status === DeliveryStatus.PENDING ? 'bg-yellow-500' :
+              displayInfo.status === DeliveryStatus.CANCELLED ? 'bg-red-500' :
+              'bg-gray-500'
+            }`}>
+              {displayInfo.status}
+            </Badge>
+          </div>
+          
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <MapPin className="h-4 w-4" />
+              {loadingDetails ? (
+                <span className="text-sm text-muted-foreground">Loading address...</span>
+              ) : (
+                <span className="text-sm">
+                  {displayInfo.address || 'Address not available'}
+                </span>
+              )}
+            </div>
+            {displayInfo.customer_name && (
+              <div className="flex items-center gap-2">
+                <User className="h-4 w-4" />
+                <span className="text-sm">Customer: {displayInfo.customer_name}</span>
+              </div>
+            )}
+            {displayInfo.delivery_time && (
+              <div className="flex items-center gap-2">
+                <Clock className="h-4 w-4" />
+                <span className="text-sm">
+                  Delivery Time: {formatDateTime(displayInfo.delivery_time)}
+                </span>
+              </div>
+            )}
+            {displayInfo.order_type && (
+              <div className="flex items-center gap-2">
+                <Package className="h-4 w-4" />
+                <span className="text-sm capitalize">Type: {displayInfo.order_type}</span>
+              </div>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
 
   const fetchOrderStats = async () => {
     try {
@@ -1933,45 +2055,7 @@ export default function CustomerDashboard() {
                   </div>
                 ) : (
                   deliveries.map((delivery) => (
-                    <Card key={delivery.delivery_id} className="floating-card">
-                      <CardContent className="p-4">
-                        <div className="flex justify-between items-start mb-4">
-                          <div>
-                            <p className="font-semibold">Delivery #{delivery.delivery_id}</p>
-                            <p className="text-sm text-muted-foreground">
-                              Order #{delivery.order_id}
-                            </p>
-                            <p className="text-sm text-muted-foreground">
-                              {formatDateTime(delivery.created_at)}
-                            </p>
-                          </div>
-                          <Badge className={`${delivery.status === 'DELIVERED' ? 'bg-green-500' : delivery.status === 'IN_PROGRESS' ? 'bg-blue-500' : 'bg-yellow-500'}`}>
-                            {delivery.status}
-                          </Badge>
-                        </div>
-                        
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-2">
-                            <MapPin className="h-4 w-4" />
-                            <span className="text-sm">{delivery.delivery_address || 'Address not provided'}</span>
-                          </div>
-                          {delivery.delivery_person && (
-                            <div className="flex items-center gap-2">
-                              <User className="h-4 w-4" />
-                              <span className="text-sm">Delivery Person: {delivery.delivery_person}</span>
-                            </div>
-                          )}
-                          {delivery.estimated_delivery && (
-                            <div className="flex items-center gap-2">
-                              <Clock className="h-4 w-4" />
-                              <span className="text-sm">
-                                Est. Delivery: {formatDateTime(delivery.estimated_delivery)}
-                              </span>
-                            </div>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
+                    <DeliveryCard key={delivery.order_id} delivery={delivery} />
                   ))
                 )}
               </div>
