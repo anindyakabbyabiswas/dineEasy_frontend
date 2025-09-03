@@ -192,57 +192,8 @@ export function EmployeeLogin() {
                 type="submit"
                 className="w-full liquid-button border-0 text-white font-semibold ripple-effect" 
                 disabled={isLoading || isSubmitting}
-                onClick={() => {
-                  console.log('=== SIGN IN BUTTON CLICKED ===')
-                  console.log('Current form errors:', errors)
-                  console.log('Current touched fields:', touchedFields)
-                  
-                  // Get input values directly
-                  const employeeIDInput = document.getElementById('employeeID') as HTMLInputElement
-                  const passwordInput = document.getElementById('password') as HTMLInputElement
-                  console.log('Direct input values:', {
-                    employeeID: employeeIDInput?.value,
-                    password: passwordInput?.value
-                  })
-                  
-                  // Check if form should submit
-                  if (employeeIDInput?.value && passwordInput?.value) {
-                    console.log('✅ Both fields have values, form should submit')
-                  } else {
-                    console.log('❌ Missing values, form will not submit')
-                  }
-                }}
               >
                 {isLoading || isSubmitting ? 'Signing in...' : 'Sign In'}
-              </Button>
-              
-              {/* Test button for manual login */}
-              <Button 
-                type="button"
-                className="w-full glass-card theme-border theme-text-muted hover:theme-text" 
-                disabled={isLoading}
-                onClick={async () => {
-                  console.log('=== MANUAL LOGIN TEST ===')
-                  const employeeIDInput = document.getElementById('employeeID') as HTMLInputElement
-                  const passwordInput = document.getElementById('password') as HTMLInputElement
-                  
-                  if (employeeIDInput && passwordInput) {
-                    const testData = {
-                      employeeID: employeeIDInput.value,
-                      password: passwordInput.value
-                    }
-                    console.log('Manual login with:', testData)
-                    
-                    try {
-                      const result = await employeeLogin(testData)
-                      console.log('Manual login result:', result)
-                    } catch (err) {
-                      console.error('Manual login failed:', err)
-                    }
-                  }
-                }}
-              >
-                Test Login (Bypass Form)
               </Button>
             </form>
           ) : (
