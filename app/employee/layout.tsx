@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { 
   ChefHat, Menu, X, Home, Settings, LogOut, Building2, 
-  CreditCard, Truck, ClipboardList, Activity, Users
+  CreditCard, Truck, ClipboardList, Activity, Users, UtensilsCrossed
 } from "lucide-react"
 import { useRouter, usePathname } from "next/navigation"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -34,6 +34,7 @@ export default function EmployeeLayout({
   const menuItems: MenuItem[] = [
     { icon: Home, label: "Dashboard", href: "/employee", badge: null },
     { icon: ClipboardList, label: "Orders", href: "/employee/orders", badge: 5 },
+    { icon: UtensilsCrossed, label: "Kitchen", href: "/employee/kitchen", badge: null },
     { icon: ChefHat, label: "Menu", href: "/employee/menu", badge: null },
     { icon: Building2, label: "Tables", href: "/employee/tables", badge: null },
     { icon: CreditCard, label: "Payments", href: "/employee/payments", badge: 2 },
@@ -91,7 +92,7 @@ export default function EmployeeLayout({
                 
                 // Filter based on user role
                 if (user?.role === 'admin') return true;
-                if (user?.role === 'chef' && (item.href === '/employee/menu' || item.href === '/employee')) {
+                if (user?.role === 'chef' && (item.href === '/employee/kitchen' || item.href === '/employee/menu' || item.href === '/employee')) {
                   return true;
                 }
                 if (user?.role === 'waiter' && (item.href === '/employee/tables' || item.href === '/employee' || item.href === '/employee/orders')) {

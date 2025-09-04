@@ -35,7 +35,7 @@ import {
 import { 
   Building2, Clock, CheckCircle, AlertCircle,
   ArrowUpRight, DollarSign, Utensils, PanelLeft,
-  UserCog, Mail, Phone, MapPin, Calendar, Edit, Loader2
+  UserCog, Mail, Phone, MapPin, Calendar, Edit, Loader2, UtensilsCrossed
 } from "lucide-react"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
@@ -515,21 +515,34 @@ export default function EmployeePage() {
                   </CardHeader>
                   <CardContent>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-                      <Button
-                        className="h-20 flex flex-col gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
-                        onClick={() => router.push('/employee/create-order')}
-                      >
-                        <ArrowUpRight className="h-6 w-6" />
-                        <span className="text-sm">Create Order</span>
-                      </Button>
-                      <Button
-                        variant="outline"
-                        className="h-20 flex flex-col gap-2"
-                        onClick={() => router.push('/employee/tables')}
-                      >
-                        <Building2 className="h-6 w-6" />
-                        <span className="text-sm">Tables</span>
-                      </Button>
+                      {user?.role !== 'chef' && (
+                        <Button
+                          className="h-20 flex flex-col gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                          onClick={() => router.push('/employee/create-order')}
+                        >
+                          <ArrowUpRight className="h-6 w-6" />
+                          <span className="text-sm">Create Order</span>
+                        </Button>
+                      )}
+                      {user?.role === 'chef' && (
+                        <Button
+                          className="h-20 flex flex-col gap-2 bg-gradient-to-r from-orange-500 to-red-500 hover:from-orange-600 hover:to-red-600 text-white"
+                          onClick={() => router.push('/employee/kitchen')}
+                        >
+                          <UtensilsCrossed className="h-6 w-6" />
+                          <span className="text-sm">Kitchen</span>
+                        </Button>
+                      )}
+                      {user?.role !== 'chef' && (
+                        <Button
+                          variant="outline"
+                          className="h-20 flex flex-col gap-2"
+                          onClick={() => router.push('/employee/tables')}
+                        >
+                          <Building2 className="h-6 w-6" />
+                          <span className="text-sm">Tables</span>
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         className="h-20 flex flex-col gap-2"
@@ -546,14 +559,16 @@ export default function EmployeePage() {
                         <UserCog className="h-6 w-6" />
                         <span className="text-sm">Menu</span>
                       </Button>
-                      <Button
-                        variant="outline"
-                        className="h-20 flex flex-col gap-2"
-                        onClick={() => router.push('/employee/payments')}
-                      >
-                        <DollarSign className="h-6 w-6" />
-                        <span className="text-sm">Payments</span>
-                      </Button>
+                      {user?.role !== 'chef' && (
+                        <Button
+                          variant="outline"
+                          className="h-20 flex flex-col gap-2"
+                          onClick={() => router.push('/employee/payments')}
+                        >
+                          <DollarSign className="h-6 w-6" />
+                          <span className="text-sm">Payments</span>
+                        </Button>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
