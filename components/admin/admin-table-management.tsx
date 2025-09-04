@@ -8,12 +8,10 @@ import {
   type TableListItem,
   type TableResponse,
   type TableCreateRequest,
-  type TableUpdateRequest,
   type ActiveSessionItem,
   type TableDashboardResponse,
   type SessionDetailsResponse,
-  type SessionStartRequest,
-  type AvailableTableItem
+  type SessionStartRequest
 } from "@/lib/generated-api"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
@@ -22,12 +20,12 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { 
   Users, 
   Plus, 
-  Edit, 
   Trash2, 
   Play, 
   Square, 
@@ -41,33 +39,26 @@ import {
   RefreshCw,
   Eye,
   Settings,
-  Filter,
-  Search,
-  UserPlus,
   Timer,
   DollarSign,
   MapPin,
-  PhoneCall,
-  Utensils
+  Utensils,
+  MoreVertical
 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Textarea } from "@/components/ui/textarea"
 
 export function AdminTableManagement() {
   const [tables, setTables] = useState<TableListItem[]>([])
   const [selectedTable, setSelectedTable] = useState<TableResponse | null>(null)
   const [activeSessions, setActiveSessions] = useState<ActiveSessionItem[]>([])
   const [sessionDetails, setSessionDetails] = useState<Record<number, SessionDetailsResponse>>({})
-  const [availableTables, setAvailableTables] = useState<AvailableTableItem[]>([])
   const [dashboardData, setDashboardData] = useState<TableDashboardResponse | null>(null)
   const [isLoading, setIsLoading] = useState(true)
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isSessionDetailsOpen, setIsSessionDetailsOpen] = useState(false)
-  const [isStartSessionOpen, setIsStartSessionOpen] = useState(false)
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null)
-  const [selectedTableForSession, setSelectedTableForSession] = useState<TableListItem | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState<string>('all')
@@ -80,17 +71,8 @@ export function AdminTableManagement() {
     status: TableStatus.AVAILABLE
   })
   
-  const [updateForm, setUpdateForm] = useState<TableUpdateRequest>({})
   const [selectedTableIds, setSelectedTableIds] = useState<number[]>([])
   const [bulkStatus, setBulkStatus] = useState<TableStatus>(TableStatus.AVAILABLE)
-  
-  // Session management form
-  const [sessionForm, setSessionForm] = useState({
-    customer_name: "",
-    customer_phone: "",
-    party_size: 1,
-    notes: ""
-  })
 
   // Load initial data
   const loadData = useCallback(async () => {
@@ -216,36 +198,6 @@ export function AdminTableManagement() {
     }
   }
 
-  // Update table status function
-  const updateTableStatus = async (tableId: number, newStatus: TableStatus) => {
-    try {
-      await TablesSessionsService.updateTable(tableId, { status: newStatus })
-      
-      // Update local state
-      setTables(prev => prev.map(table => 
-        table.table_id === tableId 
-          ? { ...table, status: newStatus }
-          : table
-      ))
-
-      toast({
-        title: "Status Updated",
-        description: "Table status updated successfully",
-        variant: "default"
-      })
-
-      // Refresh to get updated dashboard data
-      loadData()
-    } catch (error) {
-      console.error('Update table status error:', error)
-      toast({
-        title: "Failed to Update Status",
-        description: error instanceof Error ? error.message : "Unknown error occurred",
-        variant: "destructive"
-      })
-    }
-  }
-
   // End session function
   const endTableSession = async (sessionId: number) => {
     try {
@@ -321,16 +273,6 @@ export function AdminTableManagement() {
             }
           : t
       ))
-
-      // Reset form and close dialog
-      setSessionForm({
-        customer_name: "",
-        customer_phone: "",
-        party_size: 1,
-        notes: ""
-      })
-      setIsStartSessionOpen(false)
-      setSelectedTableForSession(null)
 
       toast({
         title: "Session Started",
@@ -408,6 +350,133 @@ export function AdminTableManagement() {
       console.error('Bulk update error:', error)
       toast({
         title: "Failed to Update Tables",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Reserve table function
+  const reserveTable = async (tableId: number) => {
+    try {
+      await TablesSessionsService.reserveTableById(tableId)
+      
+      // Update local state
+      setTables(prev => prev.map(table => 
+        table.table_id === tableId 
+          ? { ...table, status: TableStatus.RESERVED }
+          : table
+      ))
+
+      toast({
+        title: "Table Reserved",
+        description: "Table reserved successfully",
+        variant: "default"
+      })
+
+      // Refresh data
+      loadData()
+    } catch (error) {
+      console.error('Reserve table error:', error)
+      toast({
+        title: "Failed to Reserve Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Unreserve table function
+  const unreserveTable = async (tableId: number) => {
+    try {
+      await TablesSessionsService.unreserveTableById(tableId)
+      
+      // Update local state
+      setTables(prev => prev.map(table => 
+        table.table_id === tableId 
+          ? { ...table, status: TableStatus.AVAILABLE }
+          : table
+      ))
+
+      toast({
+        title: "Table Unreserved",
+        description: "Table is now available",
+        variant: "default"
+      })
+
+      // Refresh data
+      loadData()
+    } catch (error) {
+      console.error('Unreserve table error:', error)
+      toast({
+        title: "Failed to Unreserve Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Set table to maintenance function
+  const setTableMaintenance = async (tableId: number) => {
+    try {
+      await TablesSessionsService.updateTable(tableId, { status: TableStatus.MAINTENANCE })
+      
+      // Update local state
+      setTables(prev => prev.map(table => 
+        table.table_id === tableId 
+          ? { ...table, status: TableStatus.MAINTENANCE }
+          : table
+      ))
+
+      toast({
+        title: "Table Set to Maintenance",
+        description: "Table status changed to maintenance",
+        variant: "default"
+      })
+
+      // Refresh data
+      loadData()
+    } catch (error) {
+      console.error('Set maintenance error:', error)
+      toast({
+        title: "Failed to Set Maintenance",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Quick status change function
+  const quickStatusChange = async (tableId: number, newStatus: TableStatus) => {
+    try {
+      await TablesSessionsService.updateTable(tableId, { status: newStatus })
+      
+      // Update local state
+      setTables(prev => prev.map(table => 
+        table.table_id === tableId 
+          ? { ...table, status: newStatus }
+          : table
+      ))
+
+      const statusLabels = {
+        [TableStatus.AVAILABLE]: "Available",
+        [TableStatus.OCCUPIED]: "Occupied", 
+        [TableStatus.RESERVED]: "Reserved",
+        [TableStatus.MAINTENANCE]: "Maintenance"
+      }
+
+      toast({
+        title: "Status Updated",
+        description: `Table status changed to ${statusLabels[newStatus]}`,
+        variant: "default"
+      })
+
+      // Refresh data
+      loadData()
+    } catch (error) {
+      console.error('Quick status change error:', error)
+      toast({
+        title: "Failed to Change Status",
         description: error instanceof Error ? error.message : "Unknown error occurred",
         variant: "destructive"
       })
@@ -576,6 +645,43 @@ export function AdminTableManagement() {
         </Card>
       </div>
 
+      {/* Quick Status Summary Bar */}
+      <Card className="p-4">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-green-500 rounded-full"></div>
+              <span className="text-sm font-medium">
+                {tables.filter(t => t.status === TableStatus.AVAILABLE).length} Available
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-red-500 rounded-full"></div>
+              <span className="text-sm font-medium">
+                {tables.filter(t => t.status === TableStatus.OCCUPIED).length} Occupied
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-yellow-500 rounded-full"></div>
+              <span className="text-sm font-medium">
+                {tables.filter(t => t.status === TableStatus.RESERVED).length} Reserved
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="w-3 h-3 bg-orange-500 rounded-full"></div>
+              <span className="text-sm font-medium">
+                {tables.filter(t => t.status === TableStatus.MAINTENANCE).length} Maintenance
+              </span>
+            </div>
+          </div>
+          
+          <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <Clock className="h-4 w-4" />
+            <span>Last updated: {new Date().toLocaleTimeString()}</span>
+          </div>
+        </div>
+      </Card>
+
       <Tabs defaultValue="tables" className="space-y-4">
         <TabsList>
           <TabsTrigger value="tables">Table Management</TabsTrigger>
@@ -677,6 +783,99 @@ export function AdminTableManagement() {
             </Select>
           </div>
 
+          {/* Quick Actions Toolbar */}
+          <Card className="p-4 bg-gray-50 border-dashed">
+            <div className="flex flex-wrap gap-2 items-center">
+              <div className="flex items-center gap-2 text-sm font-medium text-gray-600">
+                <Timer className="h-4 w-4" />
+                Quick Actions:
+              </div>
+              
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  // Find available tables and start sessions on selected ones
+                  const availableTables = filteredTables.filter(t => t.status === TableStatus.AVAILABLE)
+                  if (availableTables.length > 0) {
+                    // For demo, start session on first available table
+                    startTableSession(availableTables[0])
+                  }
+                }}
+                className="text-green-600 border-green-200 hover:bg-green-50"
+              >
+                <Play className="h-3 w-3 mr-1" />
+                Start Next Session
+              </Button>
+
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  // End all active sessions (bulk operation)
+                  activeSessions.forEach(session => {
+                    endTableSession(session.session_id)
+                  })
+                }}
+                disabled={activeSessions.length === 0}
+                className="text-red-600 border-red-200 hover:bg-red-50"
+              >
+                <Square className="h-3 w-3 mr-1" />
+                End All Sessions ({activeSessions.length})
+              </Button>
+
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  // Reserve all available tables
+                  const availableTables = filteredTables.filter(t => t.status === TableStatus.AVAILABLE)
+                  availableTables.forEach(table => {
+                    reserveTable(table.table_id)
+                  })
+                }}
+                className="text-blue-600 border-blue-200 hover:bg-blue-50"
+              >
+                <Calendar className="h-3 w-3 mr-1" />
+                Reserve All Available
+              </Button>
+
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  // Set all tables to maintenance
+                  filteredTables.filter(t => t.status !== TableStatus.MAINTENANCE).forEach(table => {
+                    setTableMaintenance(table.table_id)
+                  })
+                }}
+                className="text-orange-600 border-orange-200 hover:bg-orange-50"
+              >
+                <Settings className="h-3 w-3 mr-1" />
+                Maintenance Mode All
+              </Button>
+
+              <Button 
+                size="sm" 
+                variant="outline"
+                onClick={() => {
+                  // Make all tables available (cleanup)
+                  filteredTables.filter(t => t.status !== TableStatus.AVAILABLE && t.status !== TableStatus.OCCUPIED).forEach(table => {
+                    quickStatusChange(table.table_id, TableStatus.AVAILABLE)
+                  })
+                }}
+                className="text-purple-600 border-purple-200 hover:bg-purple-50"
+              >
+                <RefreshCw className="h-3 w-3 mr-1" />
+                Reset All Available
+              </Button>
+
+              <div className="ml-auto text-xs text-gray-500">
+                {selectedTableIds.length > 0 && `${selectedTableIds.length} selected`}
+              </div>
+            </div>
+          </Card>
+
           {/* Tables Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
             {filteredTables.map((table) => (
@@ -730,103 +929,208 @@ export function AdminTableManagement() {
                     </div>
                   )}
                   
-                  <div className="flex flex-wrap gap-2">
-                    {table.status === TableStatus.AVAILABLE && (
-                      <>
+                  {/* Primary Action Buttons */}
+                  <div className="space-y-2">
+                    {/* Primary Actions Row */}
+                    <div className="flex gap-2">
+                      {table.status === TableStatus.AVAILABLE && (
+                        <>
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => startTableSession(table)}
+                            className="flex-1"
+                          >
+                            <Play className="h-3 w-3 mr-1" />
+                            Start Session
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => reserveTable(table.table_id)}
+                          >
+                            <Calendar className="h-3 w-3 mr-1" />
+                            Reserve
+                          </Button>
+                        </>
+                      )}
+                      
+                      {table.status === TableStatus.OCCUPIED && table.current_session_id && (
+                        <>
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => endTableSession(table.current_session_id!)}
+                            className="flex-1"
+                          >
+                            <Square className="h-3 w-3 mr-1" />
+                            End Session
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => getSessionDetails(table.current_session_id!)}
+                          >
+                            <Eye className="h-3 w-3 mr-1" />
+                            Details
+                          </Button>
+                        </>
+                      )}
+                      
+                      {table.status === TableStatus.RESERVED && (
+                        <>
+                          <Button 
+                            size="sm" 
+                            variant="default"
+                            onClick={() => startTableSession(table)}
+                            className="flex-1"
+                          >
+                            <Play className="h-3 w-3 mr-1" />
+                            Start Session
+                          </Button>
+                          <Button 
+                            size="sm" 
+                            variant="outline"
+                            onClick={() => unreserveTable(table.table_id)}
+                          >
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Cancel
+                          </Button>
+                        </>
+                      )}
+                      
+                      {table.status === TableStatus.MAINTENANCE && (
                         <Button 
                           size="sm" 
-                          variant="outline"
-                          onClick={() => startTableSession(table)}
+                          variant="default"
+                          onClick={() => quickStatusChange(table.table_id, TableStatus.AVAILABLE)}
                           className="flex-1"
                         >
-                          <Play className="h-3 w-3 mr-1" />
-                          Start Session
+                          <CheckCircle className="h-3 w-3 mr-1" />
+                          Mark Fixed
                         </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => updateTableStatus(table.table_id, TableStatus.RESERVED)}
-                        >
-                          <Calendar className="h-3 w-3 mr-1" />
-                          Reserve
-                        </Button>
-                      </>
-                    )}
-                    
-                    {table.status === TableStatus.OCCUPIED && table.current_session_id && (
-                      <>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => endTableSession(table.current_session_id!)}
-                          className="flex-1"
-                        >
-                          <Square className="h-3 w-3 mr-1" />
-                          End Session
-                        </Button>
-                        <Button 
-                          size="sm" 
-                          variant="outline"
-                          onClick={() => getSessionDetails(table.current_session_id!)}
-                        >
-                          <Eye className="h-3 w-3 mr-1" />
-                          Details
-                        </Button>
-                      </>
-                    )}
-                    
-                    {table.status === TableStatus.RESERVED && (
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => updateTableStatus(table.table_id, TableStatus.AVAILABLE)}
-                        className="flex-1"
-                      >
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Make Available
-                      </Button>
-                    )}
-                    
-                    {table.status !== TableStatus.MAINTENANCE && (
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => updateTableStatus(table.table_id, TableStatus.MAINTENANCE)}
-                      >
-                        <Settings className="h-3 w-3 mr-1" />
-                        Maintenance
-                      </Button>
-                    )}
-                    
-                    {table.status === TableStatus.MAINTENANCE && (
-                      <Button 
-                        size="sm" 
-                        variant="outline"
-                        onClick={() => updateTableStatus(table.table_id, TableStatus.AVAILABLE)}
-                        className="flex-1"
-                      >
-                        <CheckCircle className="h-3 w-3 mr-1" />
-                        Fix Complete
-                      </Button>
-                    )}
+                      )}
+                    </div>
 
-                    <Button 
-                      size="sm" 
-                      variant="outline"
-                      onClick={() => {
-                        setSelectedTable({
-                          table_id: table.table_id,
-                          table_no: table.table_no,
-                          seats: table.seats,
-                          status: table.status,
-                          total_sessions: 0
-                        })
-                        setIsDeleteDialogOpen(true)
-                      }}
-                    >
-                      <Trash2 className="h-3 w-3 mr-1" />
-                      Delete
-                    </Button>
+                    {/* Secondary Actions Row */}
+                    <div className="flex gap-2 justify-between">
+                      {/* Status Change Buttons */}
+                      <div className="flex gap-1">
+                        {table.status !== TableStatus.MAINTENANCE && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => setTableMaintenance(table.table_id)}
+                            className="text-orange-600 hover:text-orange-700"
+                          >
+                            <Settings className="h-3 w-3 mr-1" />
+                            Maintenance
+                          </Button>
+                        )}
+                        
+                        {table.status === TableStatus.AVAILABLE && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => reserveTable(table.table_id)}
+                            className="text-blue-600 hover:text-blue-700"
+                          >
+                            <Calendar className="h-3 w-3 mr-1" />
+                            Reserve
+                          </Button>
+                        )}
+
+                        {table.status === TableStatus.RESERVED && (
+                          <Button 
+                            size="sm" 
+                            variant="ghost"
+                            onClick={() => unreserveTable(table.table_id)}
+                            className="text-green-600 hover:text-green-700"
+                          >
+                            <CheckCircle className="h-3 w-3 mr-1" />
+                            Free Up
+                          </Button>
+                        )}
+                      </div>
+
+                      {/* Administrative Actions */}
+                      <div className="flex gap-1">
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button variant="ghost" size="sm" className="text-gray-500 hover:text-gray-700">
+                              <MoreVertical className="h-4 w-4" />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end">
+                            <DropdownMenuLabel>Table Actions</DropdownMenuLabel>
+                            <DropdownMenuSeparator />
+                            
+                            {/* Status Change Options */}
+                            {table.status !== TableStatus.AVAILABLE && (
+                              <DropdownMenuItem onClick={() => quickStatusChange(table.table_id, TableStatus.AVAILABLE)}>
+                                <CheckCircle className="h-4 w-4 mr-2 text-green-600" />
+                                Make Available
+                              </DropdownMenuItem>
+                            )}
+                            
+                            {table.status !== TableStatus.RESERVED && table.status !== TableStatus.OCCUPIED && (
+                              <DropdownMenuItem onClick={() => reserveTable(table.table_id)}>
+                                <Calendar className="h-4 w-4 mr-2 text-blue-600" />
+                                Reserve
+                              </DropdownMenuItem>
+                            )}
+                            
+                            {table.status !== TableStatus.MAINTENANCE && (
+                              <DropdownMenuItem onClick={() => setTableMaintenance(table.table_id)}>
+                                <Settings className="h-4 w-4 mr-2 text-orange-600" />
+                                Set Maintenance
+                              </DropdownMenuItem>
+                            )}
+
+                            {/* Session Actions */}
+                            {table.status === TableStatus.AVAILABLE || table.status === TableStatus.RESERVED ? (
+                              <DropdownMenuItem onClick={() => startTableSession(table)}>
+                                <Play className="h-4 w-4 mr-2 text-purple-600" />
+                                Start Session
+                              </DropdownMenuItem>
+                            ) : null}
+                            
+                            {table.current_session_id && (
+                              <>
+                                <DropdownMenuItem onClick={() => getSessionDetails(table.current_session_id!)}>
+                                  <Eye className="h-4 w-4 mr-2 text-indigo-600" />
+                                  View Session Details
+                                </DropdownMenuItem>
+                                <DropdownMenuItem onClick={() => endTableSession(table.current_session_id!)}>
+                                  <Square className="h-4 w-4 mr-2 text-red-600" />
+                                  End Session
+                                </DropdownMenuItem>
+                              </>
+                            )}
+                            
+                            <DropdownMenuSeparator />
+                            
+                            {/* Administrative Actions */}
+                            <DropdownMenuItem 
+                              onClick={() => {
+                                setSelectedTable({
+                                  table_id: table.table_id,
+                                  table_no: table.table_no,
+                                  seats: table.seats,
+                                  status: table.status,
+                                  total_sessions: 0
+                                })
+                                setIsDeleteDialogOpen(true)
+                              }}
+                              className="text-red-600 focus:text-red-600"
+                            >
+                              <Trash2 className="h-4 w-4 mr-2" />
+                              Delete Table
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      </div>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -1101,6 +1405,61 @@ export function AdminTableManagement() {
           )}
         </SheetContent>
       </Sheet>
+
+      {/* Floating Quick Action Button */}
+      <div className="fixed bottom-6 right-6 z-50">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button 
+              size="lg" 
+              className="rounded-full h-14 w-14 shadow-lg hover:shadow-xl transition-shadow"
+            >
+              <Plus className="h-6 w-6" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-56">
+            <DropdownMenuLabel>Quick Actions</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            
+            <DropdownMenuItem onClick={() => setIsDialogOpen(true)}>
+              <Plus className="h-4 w-4 mr-2" />
+              Add New Table
+            </DropdownMenuItem>
+            
+            <DropdownMenuItem 
+              onClick={() => {
+                const availableTables = tables.filter(t => t.status === TableStatus.AVAILABLE)
+                if (availableTables.length > 0) {
+                  startTableSession(availableTables[0])
+                }
+              }}
+              disabled={!tables.some(t => t.status === TableStatus.AVAILABLE)}
+            >
+              <Play className="h-4 w-4 mr-2" />
+              Start Next Session
+            </DropdownMenuItem>
+            
+            <DropdownMenuItem 
+              onClick={() => {
+                activeSessions.forEach(session => {
+                  endTableSession(session.session_id)
+                })
+              }}
+              disabled={activeSessions.length === 0}
+            >
+              <Square className="h-4 w-4 mr-2" />
+              End All Sessions
+            </DropdownMenuItem>
+            
+            <DropdownMenuSeparator />
+            
+            <DropdownMenuItem onClick={loadData}>
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh Data
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   )
 }
