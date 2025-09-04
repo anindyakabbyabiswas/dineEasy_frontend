@@ -1,0 +1,987 @@
+"use client"
+
+import { useState, useEffect, useCallback } from "react"
+import { configureApiClient } from "@/lib/api-client"
+import { 
+  TablesSessionsService,
+  TableStatus,
+  type TableUpdateRequest
+} from "@/lib/generated-api"
+      
+      await TablesSessionsService.updateTableById(selectedTable.table_id, updateRequest)
+      
+      toast({
+        title: "Table Updated",
+        description: "Table updated successfully",
+        variant: "default"
+      })tItem,
+  type TableResponse,
+  type TableCreateRequest,
+  type TableUpdateRequest,
+  type ActiveSessionItem,
+  type TableDashboardResponse,
+  type SessionStartRequest,
+  type SessionEndRequest
+} from "@/lib/generated-api"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Badge } from "@/components/ui/badge"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { 
+  Users, 
+  Plus, 
+  Edit, 
+  Trash2, 
+  Play, 
+  Square, 
+  Calendar, 
+  BarChart3,
+  Clock,
+  CheckCircle,
+  XCircle,
+  AlertTriangle,
+  Coffee,
+  RefreshCw,
+  Settings
+} from "lucide-react"
+import { toast } from "@/hooks/use-toast"
+
+export function TableManagement() {
+  // State management
+  const [tables, setTables] = useState<TableListItem[]>([])
+  const [activeSessions, setActiveSessions] = useState<ActiveSessionItem[]>([])
+  const [dashboardData, setDashboardData] = useState<TableDashboardResponse | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [apiError, setApiError] = useState<string | null>(null)
+  
+  // Dialog states
+  const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
+  const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isSessionDialogOpen, setIsSessionDialogOpen] = useState(false)
+  const [selectedTable, setSelectedTable] = useState<TableListItem | null>(null)
+  
+  // Form states
+  const [createForm, setCreateForm] = useState<TableCreateRequest>({
+    table_no: "",
+    seats: 2,
+    status: TableStatus.AVAILABLE
+  })
+  
+  const [editForm, setEditForm] = useState<TableUpdateRequest>({})
+  const [sessionForm, setSessionForm] = useState<SessionStartRequest>({
+    table_id: 0
+  })
+  
+  // Bulk operations
+  const [selectedTableIds, setSelectedTableIds] = useState<number[]>([])
+  const [bulkStatus, setBulkStatus] = useState<TableStatus>(TableStatus.AVAILABLE)
+
+  // Check authentication
+  const checkAuth = () => {
+    const token = localStorage.getItem('employee_access_token')
+    if (!token) {
+      setApiError('Authentication required. Please log in as an employee to access table management.')
+      return false
+    }
+    return true
+  }
+
+  // Load data function
+  const loadData = useCallback(async () => {
+    if (!checkAuth()) {
+      setIsLoading(false)
+      return
+    }
+
+    try {
+      setIsLoading(true)
+      setApiError(null)
+      
+      // Configure API client and check token
+      configureApiClient()
+      const token = localStorage.getItem('employee_access_token')
+      console.log('Employee token exists:', !!token)
+      
+      console.log('Loading table management data...')
+      
+      // Load data in parallel with proper parameters
+      const [tables, sessions, stats] = await Promise.all([
+        TablesSessionsService.listAllTables(), // Get all tables
+        TablesSessionsService.listActiveSessions(), // Get active sessions
+        TablesSessionsService.getTableStats() // Get table statistics
+      ])
+      
+      console.log('API responses received:', {
+        tables: tables.length,
+        sessions: sessions.length,
+        stats: !!stats
+      })
+      
+      setTables(tables)
+      setActiveSessions(sessions)
+      setDashboardData({
+        table_stats: stats, // Map stats to the expected dashboard format
+        session_stats: {
+          active_sessions: sessions.length,
+          total_sessions: 0 // We don't have this information from the API
+        }
+      })
+      
+    } catch (error) {
+      console.error("Error loading table data:", error)
+      const errorMessage = error instanceof Error ? error.message : "Failed to load data"
+      setApiError(errorMessage)
+      
+      toast({
+        title: "Failed to Load Data",
+        description: errorMessage,
+        variant: "destructive"
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }, [])
+
+  // Load data on component mount
+  useEffect(() => {
+    console.log('Table Management component mounted')
+    loadData()
+  }, [loadData])
+
+  // CRUD Operations
+  const createTable = async () => {
+    if (!checkAuth()) return
+    
+    try {
+      if (!createForm.table_no.trim()) {
+        toast({
+          title: "Validation Error",
+          description: "Table number is required",
+          variant: "destructive"
+        })
+        return
+      }
+
+      const newTable = await TablesSessionsService.createTable(createForm)
+      
+      toast({
+        title: "Table Created",
+        description: `Table ${newTable.table_no} created successfully`,
+        variant: "default"
+      })
+
+      setCreateForm({
+        table_no: "",
+        seats: 2,
+        status: TableStatus.AVAILABLE
+      })
+      setIsCreateDialogOpen(false)
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Create table error:', error)
+      toast({
+        title: "Failed to Create Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const updateTable = async () => {
+    if (!checkAuth() || !selectedTable) return
+    
+    try {
+      await TablesSessionsService.updateTable(selectedTable.table_id, editForm)
+      
+      toast({
+        title: "Table Updated",
+        description: "Table updated successfully",
+        variant: "default"
+      })
+
+      setEditForm({})
+      setIsEditDialogOpen(false)
+      setSelectedTable(null)
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Update table error:', error)
+      toast({
+        title: "Failed to Update Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const deleteTable = async () => {
+    if (!checkAuth() || !selectedTable) return
+    
+    try {
+      await TablesSessionsService.deleteTable(selectedTable.table_id)
+      
+      toast({
+        title: "Table Deleted",
+        description: "Table deleted successfully",
+        variant: "default"
+      })
+
+      setIsDeleteDialogOpen(false)
+      setSelectedTable(null)
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Delete table error:', error)
+      toast({
+        title: "Failed to Delete Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Session Operations
+  const startSession = async () => {
+    if (!checkAuth()) return
+    
+    try {
+      await TablesSessionsService.startTableSession(sessionForm)
+      
+      toast({
+        title: "Session Started",
+        description: "Table session started successfully",
+        variant: "default"
+      })
+
+      setSessionForm({ table_id: 0 })
+      setIsSessionDialogOpen(false)
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Start session error:', error)
+      toast({
+        title: "Failed to Start Session",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const endSession = async (sessionId: number) => {
+    if (!checkAuth()) return
+    
+    try {
+      await TablesSessionsService.endTableSession({ session_id: sessionId })
+      
+      toast({
+        title: "Session Ended",
+        description: "Table session ended successfully",
+        variant: "default"
+      })
+
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('End session error:', error)
+      toast({
+        title: "Failed to End Session",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Table status operations
+  const reserveTable = async (tableId: number) => {
+    if (!checkAuth()) return
+    
+    try {
+      await TablesSessionsService.reserveTableById(tableId)
+      
+      toast({
+        title: "Table Reserved",
+        description: "Table reserved successfully",
+        variant: "default"
+      })
+
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Reserve table error:', error)
+      toast({
+        title: "Failed to Reserve Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  const unreserveTable = async (tableId: number) => {
+    if (!checkAuth()) return
+    
+    try {
+      await TablesSessionsService.unreserveTableById(tableId)
+      
+      toast({
+        title: "Table Unreserved",
+        description: "Table unreserved successfully",
+        variant: "default"
+      })
+
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Unreserve table error:', error)
+      toast({
+        title: "Failed to Unreserve Table",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Bulk operations
+  const bulkUpdateStatus = async () => {
+    if (!checkAuth() || selectedTableIds.length === 0) return
+    
+    try {
+      await TablesSessionsService.bulkUpdateTableStatus(bulkStatus, selectedTableIds)
+      
+      toast({
+        title: "Bulk Update Complete",
+        description: `Updated ${selectedTableIds.length} tables to ${bulkStatus}`,
+        variant: "default"
+      })
+
+      setSelectedTableIds([])
+      loadData() // Refresh data
+    } catch (error) {
+      console.error('Bulk update error:', error)
+      toast({
+        title: "Failed to Update Tables",
+        description: error instanceof Error ? error.message : "Unknown error occurred",
+        variant: "destructive"
+      })
+    }
+  }
+
+  // Helper functions
+  const openEditDialog = (table: TableListItem) => {
+    setSelectedTable(table)
+    setEditForm({
+      table_no: table.table_no,
+      seats: table.seats,
+      status: table.status
+    })
+    setIsEditDialogOpen(true)
+  }
+
+  const openDeleteDialog = (table: TableListItem) => {
+    setSelectedTable(table)
+    setIsDeleteDialogOpen(true)
+  }
+
+  const openSessionDialog = (table: TableListItem) => {
+    setSessionForm({ table_id: table.table_id })
+    setIsSessionDialogOpen(true)
+  }
+
+  const toggleTableSelection = (tableId: number) => {
+    setSelectedTableIds(prev => 
+      prev.includes(tableId) 
+        ? prev.filter(id => id !== tableId)
+        : [...prev, tableId]
+    )
+  }
+
+  useEffect(() => {
+    loadData()
+  }, [loadData])
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <RefreshCw className="h-8 w-8 animate-spin" />
+        <span className="ml-2">Loading table management data...</span>
+      </div>
+    )
+  }
+
+  // Authentication error
+  if (apiError && apiError.includes('Authentication required')) {
+    return (
+      <div className="space-y-6">
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="py-8 text-center">
+            <div className="flex flex-col items-center gap-4">
+              <AlertTriangle className="h-12 w-12 text-red-600" />
+              <div>
+                <p className="font-medium text-red-800 text-lg">Authentication Required</p>
+                <p className="text-sm text-red-700 mt-2">
+                  Please log in as an admin or employee to access table management.
+                </p>
+                <Button 
+                  variant="default" 
+                  className="mt-4"
+                  onClick={() => window.location.href = '/login'}
+                >
+                  Go to Login
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  // API error with retry option
+  if (apiError && tables.length === 0) {
+    return (
+      <div className="space-y-6">
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="py-8 text-center">
+            <div className="flex flex-col items-center gap-4">
+              <XCircle className="h-12 w-12 text-red-600" />
+              <div>
+                <p className="font-medium text-red-800 text-lg">Failed to Load Table Data</p>
+                <p className="text-sm text-red-700 mt-2">
+                  {apiError}
+                </p>
+                <div className="flex gap-2 mt-4">
+                  <Button 
+                    variant="default" 
+                    onClick={loadData}
+                  >
+                    <RefreshCw className="h-4 w-4 mr-2" />
+                    Retry
+                  </Button>
+                  <Button 
+                    variant="outline" 
+                    onClick={() => window.location.href = '/login'}
+                  >
+                    Check Login
+                  </Button>
+                </div>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Loading State */}
+      {isLoading && (
+        <Card>
+          <CardContent className="py-8">
+            <div className="flex flex-col items-center justify-center">
+              <RefreshCw className="h-8 w-8 animate-spin text-primary mb-4" />
+              <p className="text-muted-foreground">Loading table data...</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Full Error State (no data loaded) */}
+      {apiError && tables.length === 0 && !isLoading && (
+        <Card className="border-red-200 bg-red-50">
+          <CardContent className="py-6">
+            <div className="flex items-center gap-2">
+              <XCircle className="h-5 w-5 text-red-600" />
+              <div>
+                <p className="font-medium text-red-800">Failed to Load Data</p>
+                <p className="text-sm text-red-700">{apiError}</p>
+              </div>
+            </div>
+            <Button 
+              className="mt-4" 
+              variant="outline" 
+              onClick={loadData}
+            >
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Retry
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Partial Error Warning */}
+      {apiError && tables.length > 0 && (
+        <Card className="border-yellow-200 bg-yellow-50">
+          <CardContent className="py-4">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-yellow-600" />
+              <div>
+                <p className="font-medium text-yellow-800">Partial Data Load</p>
+                <p className="text-sm text-yellow-700">
+                  Some API calls failed: {apiError}. Showing available data.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Dashboard Stats */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Tables</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{dashboardData?.table_stats?.total_tables || 0}</div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Available</CardTitle>
+            <CheckCircle className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{dashboardData?.table_stats?.available_tables || 0}</div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Occupied</CardTitle>
+            <XCircle className="h-4 w-4 text-red-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">{dashboardData?.table_stats?.occupied_tables || 0}</div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Reserved</CardTitle>
+            <Calendar className="h-4 w-4 text-yellow-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-yellow-600">{dashboardData?.table_stats?.reserved_tables || 0}</div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Sessions</CardTitle>
+            <Clock className="h-4 w-4 text-blue-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-blue-600">{dashboardData?.table_stats?.active_sessions || 0}</div>
+          </CardContent>
+        </Card>
+      </div>
+
+      <Tabs defaultValue="tables" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="tables">Table Management</TabsTrigger>
+          <TabsTrigger value="sessions">Active Sessions</TabsTrigger>
+          <TabsTrigger value="bulk">Bulk Operations</TabsTrigger>
+        </TabsList>
+
+        {/* Table Management Tab */}
+        <TabsContent value="tables" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Table Management</h2>
+            <div className="flex gap-2">
+              <Button onClick={loadData} variant="outline">
+                <RefreshCw className="h-4 w-4 mr-2" />
+                Refresh
+              </Button>
+              <Dialog open={isCreateDialogOpen} onOpenChange={setIsCreateDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Table
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Create New Table</DialogTitle>
+                    <DialogDescription>Add a new table to the restaurant</DialogDescription>
+                  </DialogHeader>
+                  <div className="grid gap-4 py-4">
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="table_no" className="text-right">Table Number</Label>
+                      <Input
+                        id="table_no"
+                        value={createForm.table_no}
+                        onChange={(e) => setCreateForm({...createForm, table_no: e.target.value})}
+                        className="col-span-3"
+                        placeholder="e.g., T01, A1, etc."
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="seats" className="text-right">Seats</Label>
+                      <Input
+                        id="seats"
+                        type="number"
+                        min="1"
+                        max="12"
+                        value={createForm.seats}
+                        onChange={(e) => setCreateForm({...createForm, seats: parseInt(e.target.value) || 2})}
+                        className="col-span-3"
+                      />
+                    </div>
+                    <div className="grid grid-cols-4 items-center gap-4">
+                      <Label htmlFor="status" className="text-right">Status</Label>
+                      <Select 
+                        value={createForm.status || TableStatus.AVAILABLE} 
+                        onValueChange={(value) => setCreateForm({...createForm, status: value as TableStatus})}
+                      >
+                        <SelectTrigger className="col-span-3">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={TableStatus.AVAILABLE}>Available</SelectItem>
+                          <SelectItem value={TableStatus.MAINTENANCE}>Maintenance</SelectItem>
+                          <SelectItem value={TableStatus.RESERVED}>Reserved</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </div>
+                  <DialogFooter>
+                    <Button variant="outline" onClick={() => setIsCreateDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={createTable}>Create Table</Button>
+                  </DialogFooter>
+                </DialogContent>
+              </Dialog>
+            </div>
+          </div>
+
+          {/* Tables Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            {tables.map((table) => (
+              <Card key={table.table_id} className="hover:shadow-md transition-shadow">
+                <CardHeader className="pb-3">
+                  <div className="flex justify-between items-start">
+                    <div>
+                      <CardTitle className="text-lg">Table {table.table_no}</CardTitle>
+                      <CardDescription className="flex items-center gap-1">
+                        <Users className="h-4 w-4" />
+                        {table.seats} seats
+                      </CardDescription>
+                    </div>
+                    <Badge 
+                      variant={
+                        table.status === TableStatus.AVAILABLE ? "default" :
+                        table.status === TableStatus.OCCUPIED ? "destructive" :
+                        table.status === TableStatus.RESERVED ? "secondary" :
+                        "outline"
+                      } 
+                      className="flex items-center gap-1"
+                    >
+                      {table.status === TableStatus.AVAILABLE && <CheckCircle className="h-3 w-3" />}
+                      {table.status === TableStatus.OCCUPIED && <XCircle className="h-3 w-3" />}
+                      {table.status === TableStatus.RESERVED && <Calendar className="h-3 w-3" />}
+                      {table.status === TableStatus.MAINTENANCE && <AlertTriangle className="h-3 w-3" />}
+                      {table.status}
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="pt-0">
+                  {table.current_session_id && (
+                    <div className="text-xs text-muted-foreground mb-3 flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      Session #{table.current_session_id}
+                      {table.session_start_time && 
+                        ` • Started ${new Date(table.session_start_time).toLocaleTimeString()}`
+                      }
+                    </div>
+                  )}
+                  
+                  <div className="flex flex-wrap gap-2">
+                    {/* Status change buttons */}
+                    {table.status === TableStatus.AVAILABLE && (
+                      <>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => openSessionDialog(table)}
+                        >
+                          <Play className="h-3 w-3 mr-1" />
+                          Start Session
+                        </Button>
+                        <Button 
+                          size="sm" 
+                          variant="outline"
+                          onClick={() => reserveTable(table.table_id)}
+                        >
+                          <Calendar className="h-3 w-3 mr-1" />
+                          Reserve
+                        </Button>
+                      </>
+                    )}
+                    
+                    {table.status === TableStatus.OCCUPIED && table.current_session_id && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => endSession(table.current_session_id!)}
+                      >
+                        <Square className="h-3 w-3 mr-1" />
+                        End Session
+                      </Button>
+                    )}
+                    
+                    {table.status === TableStatus.RESERVED && (
+                      <Button 
+                        size="sm" 
+                        variant="outline"
+                        onClick={() => unreserveTable(table.table_id)}
+                      >
+                        <CheckCircle className="h-3 w-3 mr-1" />
+                        Make Available
+                      </Button>
+                    )}
+                    
+                    {/* Action buttons */}
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => openEditDialog(table)}
+                    >
+                      <Edit className="h-3 w-3 mr-1" />
+                      Edit
+                    </Button>
+                    
+                    <Button 
+                      size="sm" 
+                      variant="outline"
+                      onClick={() => openDeleteDialog(table)}
+                      disabled={table.status === TableStatus.OCCUPIED}
+                    >
+                      <Trash2 className="h-3 w-3 mr-1" />
+                      Delete
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        </TabsContent>
+
+        {/* Active Sessions Tab */}
+        <TabsContent value="sessions" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Active Sessions</h2>
+            <Button onClick={loadData} variant="outline">
+              <RefreshCw className="h-4 w-4 mr-2" />
+              Refresh
+            </Button>
+          </div>
+
+          {activeSessions.length === 0 ? (
+            <Card>
+              <CardContent className="text-center py-8">
+                <Coffee className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
+                <p className="text-muted-foreground">No active sessions at the moment</p>
+              </CardContent>
+            </Card>
+          ) : (
+            <div className="grid gap-4">
+              {activeSessions.map((session) => (
+                <Card key={session.session_id}>
+                  <CardHeader>
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <CardTitle className="text-lg">Table {session.table_no}</CardTitle>
+                        <CardDescription>
+                          Session #{session.session_id} • Started {new Date(session.start_time).toLocaleTimeString()}
+                        </CardDescription>
+                      </div>
+                      <div className="flex gap-2">
+                        <Badge variant="outline">
+                          <Clock className="h-3 w-3 mr-1" />
+                          {session.duration_minutes} min
+                        </Badge>
+                        <Badge variant="secondary">
+                          Active Orders: {session.active_orders_count}
+                        </Badge>
+                      </div>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="flex justify-between items-center">
+                      <div className="text-sm text-muted-foreground">
+                        Total Orders: {session.total_orders_count} • Duration: {session.duration_minutes} minutes
+                      </div>
+                      <Button 
+                        variant="outline" 
+                        size="sm"
+                        onClick={() => endSession(session.session_id)}
+                      >
+                        <Square className="h-4 w-4 mr-2" />
+                        End Session
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          )}
+        </TabsContent>
+
+        {/* Bulk Operations Tab */}
+        <TabsContent value="bulk" className="space-y-4">
+          <div className="flex justify-between items-center">
+            <h2 className="text-2xl font-bold">Bulk Operations</h2>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Select Tables</CardTitle>
+              <CardDescription>Select tables for bulk operations</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2">
+                {tables.map((table) => (
+                  <div key={table.table_id} className="flex items-center space-x-2">
+                    <input
+                      type="checkbox"
+                      id={`table-${table.table_id}`}
+                      checked={selectedTableIds.includes(table.table_id)}
+                      onChange={() => toggleTableSelection(table.table_id)}
+                      className="rounded"
+                    />
+                    <label 
+                      htmlFor={`table-${table.table_id}`}
+                      className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+                    >
+                      Table {table.table_no}
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Bulk Status Update</CardTitle>
+              <CardDescription>Update the status of selected tables</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex gap-4 items-end">
+                <div className="flex-1">
+                  <Label>New Status</Label>
+                  <Select value={bulkStatus} onValueChange={(value) => setBulkStatus(value as TableStatus)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value={TableStatus.AVAILABLE}>Available</SelectItem>
+                      <SelectItem value={TableStatus.MAINTENANCE}>Maintenance</SelectItem>
+                      <SelectItem value={TableStatus.RESERVED}>Reserved</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button disabled={selectedTableIds.length === 0} onClick={bulkUpdateStatus}>
+                  <BarChart3 className="h-4 w-4 mr-2" />
+                  Update {selectedTableIds.length} Tables
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      {/* Edit Table Dialog */}
+      <Dialog open={isEditDialogOpen} onOpenChange={setIsEditDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit Table</DialogTitle>
+            <DialogDescription>Update table information</DialogDescription>
+          </DialogHeader>
+          <div className="grid gap-4 py-4">
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="edit_table_no" className="text-right">Table Number</Label>
+              <Input
+                id="edit_table_no"
+                value={editForm.table_no || ''}
+                onChange={(e) => setEditForm({...editForm, table_no: e.target.value})}
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="edit_seats" className="text-right">Seats</Label>
+              <Input
+                id="edit_seats"
+                type="number"
+                min="1"
+                max="12"
+                value={editForm.seats || ''}
+                onChange={(e) => setEditForm({...editForm, seats: parseInt(e.target.value) || 2})}
+                className="col-span-3"
+              />
+            </div>
+            <div className="grid grid-cols-4 items-center gap-4">
+              <Label htmlFor="edit_status" className="text-right">Status</Label>
+              <Select 
+                value={editForm.status || TableStatus.AVAILABLE} 
+                onValueChange={(value) => setEditForm({...editForm, status: value as TableStatus})}
+              >
+                <SelectTrigger className="col-span-3">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={TableStatus.AVAILABLE}>Available</SelectItem>
+                  <SelectItem value={TableStatus.MAINTENANCE}>Maintenance</SelectItem>
+                  <SelectItem value={TableStatus.RESERVED}>Reserved</SelectItem>
+                  <SelectItem value={TableStatus.OCCUPIED}>Occupied</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsEditDialogOpen(false)}>Cancel</Button>
+            <Button onClick={updateTable}>Update Table</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Table Dialog */}
+      <Dialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete Table</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete table {selectedTable?.table_no}? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsDeleteDialogOpen(false)}>Cancel</Button>
+            <Button variant="destructive" onClick={deleteTable}>Delete</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Start Session Dialog */}
+      <Dialog open={isSessionDialogOpen} onOpenChange={setIsSessionDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Start Table Session</DialogTitle>
+            <DialogDescription>
+              Start a new session for the selected table
+            </DialogDescription>
+          </DialogHeader>
+          <div className="py-4">
+            <p className="text-sm text-muted-foreground">
+              This will start a new session for Table {tables.find(t => t.table_id === sessionForm.table_id)?.table_no}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setIsSessionDialogOpen(false)}>Cancel</Button>
+            <Button onClick={startSession}>Start Session</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  )
+}

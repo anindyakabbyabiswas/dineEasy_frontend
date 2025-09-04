@@ -25,11 +25,11 @@ export default function RootLayout({
       <body className={`${inter.variable} liquid-bg`}>
         <Providers>
           <div className="min-h-screen relative overflow-hidden">
-            {/* Liquid background elements */}
-            <div className="absolute inset-0 pointer-events-none">
-              <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl animate-liquid-float"></div>
-              <div className="absolute top-3/4 right-1/4 w-80 h-80 bg-white/5 rounded-full blur-3xl animate-liquid-float" style={{animationDelay: '5s'}}></div>
-              <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-white/5 rounded-full blur-3xl animate-liquid-float" style={{animationDelay: '10s'}}></div>
+            {/* Simplified background elements to avoid layout issues */}
+            <div className="absolute inset-0 pointer-events-none overflow-hidden">
+              <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-white/5 rounded-full blur-3xl"></div>
+              <div className="absolute top-3/4 right-1/4 w-80 h-80 bg-white/5 rounded-full blur-3xl"></div>
+              <div className="absolute top-1/2 left-1/2 w-64 h-64 bg-white/5 rounded-full blur-3xl"></div>
             </div>
             
             {/* Main content */}

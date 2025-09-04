@@ -2,7 +2,7 @@
 
 import type React from "react"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
@@ -17,29 +17,16 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Calendar, Users, Plus, Edit, Clock, CheckCircle, AlertCircle, MapPin } from "lucide-react"
-
-interface Table {
-  id: string
-  table_number: number
-  capacity: number
-  status: "available" | "occupied" | "reserved" | "maintenance"
-  location?: string
-  created_at: string
-  updated_at: string
-}
-
-interface TableSession {
-  id: string
-  table_id: string
-  table_number: number
-  customer_names: string[]
-  start_time: string
-  end_time?: string
-  status: "active" | "completed"
-  total_orders: number
-  total_revenue: number
-}
+import { Calendar, Users, Plus, Clock, CheckCircle, AlertCircle } from "lucide-react"
+import { useToast } from "@/hooks/use-toast"
+import { 
+  TablesSessionsService, 
+  type TableListItem, 
+  type TableDashboardResponse,
+  type ActiveSessionItem,
+  type TableCreateRequest,
+  type TableStatus
+} from "@/lib/generated-api"
 
 interface TableReservation {
   id: string
@@ -53,18 +40,20 @@ interface TableReservation {
 }
 
 export default function TableManagement() {
-  const [tables, setTables] = useState<Table[]>([])
-  const [sessions, setSessions] = useState<TableSession[]>([])
+  const { toast } = useToast()
+  const [tables, setTables] = useState<TableListItem[]>([])
+  const [activeSessions, setActiveSessions] = useState<ActiveSessionItem[]>([])
   const [reservations, setReservations] = useState<TableReservation[]>([])
+  const [dashboardData, setDashboardData] = useState<TableDashboardResponse | null>(null)
   const [isAddTableDialogOpen, setIsAddTableDialogOpen] = useState(false)
   const [isReservationDialogOpen, setIsReservationDialogOpen] = useState(false)
-  const [selectedTable, setSelectedTable] = useState<Table | null>(null)
+  const [selectedTable, setSelectedTable] = useState<TableListItem | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
 
   // Form states
   const [tableForm, setTableForm] = useState({
-    table_number: "",
-    capacity: "",
-    location: "",
+    table_no: "",
+    seats: "",
   })
 
   const [reservationForm, setReservationForm] = useState({
@@ -75,102 +64,61 @@ export default function TableManagement() {
     notes: "",
   })
 
+  const loadTableData = useCallback(async () => {
+    setIsLoading(true)
+    try {
+      // Load table dashboard data
+      const dashboard = await TablesSessionsService.getTableDashboard()
+      setDashboardData(dashboard)
+      
+      // Load all tables
+      const allTables = await TablesSessionsService.listAllTables()
+      setTables(allTables)
+      
+      // Set active sessions from dashboard
+      setActiveSessions(dashboard.active_sessions)
+      
+      // Mock reservations data for now (no API endpoint available)
+      const mockReservations: TableReservation[] = [
+        {
+          id: "reservation-1",
+          table_id: "1",
+          table_number: 1,
+          customer_name: "Emily Carter",
+          party_size: 4,
+          reservation_time: "2024-01-15T19:00:00Z",
+          status: "confirmed",
+          notes: "Birthday celebration",
+        },
+        {
+          id: "reservation-2", 
+          table_id: "2",
+          table_number: 2,
+          customer_name: "Michael Johnson",
+          party_size: 2,
+          reservation_time: "2024-01-15T20:30:00Z",
+          status: "confirmed",
+        },
+      ]
+      setReservations(mockReservations)
+      
+    } catch (error) {
+      console.error("Failed to load table data:", error)
+      toast({
+        title: "Error",
+        description: "Failed to load table data. Please try again.",
+        variant: "destructive"
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }, [toast])
+
   useEffect(() => {
     loadTableData()
-  }, [])
+  }, [loadTableData])
 
-  const loadTableData = async () => {
-    // Mock data - replace with API calls
-    const mockTables: Table[] = [
-      {
-        id: "table-1",
-        table_number: 1,
-        capacity: 2,
-        status: "occupied",
-        location: "Window side",
-        created_at: "2024-01-10T10:00:00Z",
-        updated_at: "2024-01-15T14:30:00Z",
-      },
-      {
-        id: "table-2",
-        table_number: 2,
-        capacity: 4,
-        status: "available",
-        location: "Center",
-        created_at: "2024-01-10T10:00:00Z",
-        updated_at: "2024-01-15T14:30:00Z",
-      },
-      {
-        id: "table-3",
-        table_number: 3,
-        capacity: 6,
-        status: "reserved",
-        location: "Private corner",
-        created_at: "2024-01-10T10:00:00Z",
-        updated_at: "2024-01-15T14:30:00Z",
-      },
-      {
-        id: "table-4",
-        table_number: 4,
-        capacity: 2,
-        status: "maintenance",
-        location: "Near bar",
-        created_at: "2024-01-10T10:00:00Z",
-        updated_at: "2024-01-15T14:30:00Z",
-      },
-    ]
-    setTables(mockTables)
-
-    const mockSessions: TableSession[] = [
-      {
-        id: "session-1",
-        table_id: "table-1",
-        table_number: 1,
-        customer_names: ["Alice Johnson", "Bob Smith"],
-        start_time: "2024-01-15T12:00:00Z",
-        status: "active",
-        total_orders: 2,
-        total_revenue: 67.98,
-      },
-      {
-        id: "session-2",
-        table_id: "table-5",
-        table_number: 5,
-        customer_names: ["Carol Davis"],
-        start_time: "2024-01-15T11:30:00Z",
-        end_time: "2024-01-15T13:15:00Z",
-        status: "completed",
-        total_orders: 1,
-        total_revenue: 24.99,
-      },
-    ]
-    setSessions(mockSessions)
-
-    const mockReservations: TableReservation[] = [
-      {
-        id: "res-1",
-        table_id: "table-3",
-        table_number: 3,
-        customer_name: "David Wilson",
-        party_size: 4,
-        reservation_time: "2024-01-15T19:00:00Z",
-        status: "confirmed",
-        notes: "Anniversary dinner",
-      },
-      {
-        id: "res-2",
-        table_id: "table-6",
-        table_number: 6,
-        customer_name: "Emma Brown",
-        party_size: 2,
-        reservation_time: "2024-01-15T20:30:00Z",
-        status: "confirmed",
-      },
-    ]
-    setReservations(mockReservations)
-  }
-
-  const getStatusColor = (status: string) => {
+  const getStatusColor = (status: TableStatus) => {
     switch (status) {
       case "available":
         return "bg-green-500"
@@ -185,7 +133,7 @@ export default function TableManagement() {
     }
   }
 
-  const getStatusVariant = (status: string) => {
+  const getStatusVariant = (status: TableStatus) => {
     switch (status) {
       case "available":
         return "default" as const
@@ -200,26 +148,39 @@ export default function TableManagement() {
     }
   }
 
-  const handleAddTable = () => {
-    const newTable: Table = {
-      id: `table-${Date.now()}`,
-      table_number: Number.parseInt(tableForm.table_number),
-      capacity: Number.parseInt(tableForm.capacity),
-      status: "available",
-      location: tableForm.location,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
+  const handleAddTable = async () => {
+    try {
+      const newTableRequest: TableCreateRequest = {
+        table_no: tableForm.table_no,
+        seats: Number.parseInt(tableForm.seats),
+      }
+      
+      await TablesSessionsService.createTable(newTableRequest)
+      
+      toast({
+        title: "Success",
+        description: "Table added successfully",
+      })
+      
+      // Reload table data
+      loadTableData()
+      resetTableForm()
+      setIsAddTableDialogOpen(false)
+    } catch (error) {
+      console.error("Failed to add table:", error)
+      toast({
+        title: "Error",
+        description: "Failed to add table. Please try again.",
+        variant: "destructive"
+      })
     }
-    setTables([...tables, newTable])
-    resetTableForm()
-    setIsAddTableDialogOpen(false)
   }
 
   const handleAddReservation = () => {
     const newReservation: TableReservation = {
       id: `res-${Date.now()}`,
       table_id: reservationForm.table_id,
-      table_number: Number.parseInt(reservationForm.table_id.split("-")[1]) || 0,
+      table_number: Number.parseInt(reservationForm.table_id) || 0,
       customer_name: reservationForm.customer_name,
       party_size: Number.parseInt(reservationForm.party_size),
       reservation_time: reservationForm.reservation_time,
@@ -227,63 +188,14 @@ export default function TableManagement() {
       notes: reservationForm.notes,
     }
     setReservations([...reservations, newReservation])
-
-    // Update table status to reserved
-    setTables(
-      tables.map((table) =>
-        table.id === reservationForm.table_id
-          ? { ...table, status: "reserved", updated_at: new Date().toISOString() }
-          : table,
-      ),
-    )
-
     resetReservationForm()
     setIsReservationDialogOpen(false)
   }
 
-  const updateTableStatus = (tableId: string, newStatus: Table["status"]) => {
-    setTables(
-      tables.map((table) =>
-        table.id === tableId ? { ...table, status: newStatus, updated_at: new Date().toISOString() } : table,
-      ),
-    )
-  }
-
-  const startTableSession = (tableId: string, customerName: string) => {
-    const table = tables.find((t) => t.id === tableId)
-    if (!table) return
-
-    const newSession: TableSession = {
-      id: `session-${Date.now()}`,
-      table_id: tableId,
-      table_number: table.table_number,
-      customer_names: [customerName],
-      start_time: new Date().toISOString(),
-      status: "active",
-      total_orders: 0,
-      total_revenue: 0,
-    }
-
-    setSessions([...sessions, newSession])
-    updateTableStatus(tableId, "occupied")
-  }
-
-  const endTableSession = (sessionId: string) => {
-    const session = sessions.find((s) => s.id === sessionId)
-    if (!session) return
-
-    setSessions(
-      sessions.map((s) => (s.id === sessionId ? { ...s, status: "completed", end_time: new Date().toISOString() } : s)),
-    )
-
-    updateTableStatus(session.table_id, "available")
-  }
-
   const resetTableForm = () => {
     setTableForm({
-      table_number: "",
-      capacity: "",
-      location: "",
+      table_no: "",
+      seats: "",
     })
   }
 
@@ -298,16 +210,31 @@ export default function TableManagement() {
   }
 
   const getTableStats = () => {
-    const total = tables.length
-    const available = tables.filter((t) => t.status === "available").length
-    const occupied = tables.filter((t) => t.status === "occupied").length
-    const reserved = tables.filter((t) => t.status === "reserved").length
-    const maintenance = tables.filter((t) => t.status === "maintenance").length
-
-    return { total, available, occupied, reserved, maintenance }
+    if (!dashboardData) {
+      return { total: 0, available: 0, occupied: 0, reserved: 0, maintenance: 0 }
+    }
+    
+    return {
+      total: dashboardData.table_stats.total_tables,
+      available: dashboardData.table_stats.available_tables,
+      occupied: dashboardData.table_stats.occupied_tables,
+      reserved: dashboardData.table_stats.reserved_tables,
+      maintenance: dashboardData.table_stats.maintenance_tables
+    }
   }
 
   const stats = getTableStats()
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary mx-auto mb-4"></div>
+          <p className="text-muted-foreground">Loading table data...</p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -335,16 +262,67 @@ export default function TableManagement() {
                     <DialogTitle>Create Reservation</DialogTitle>
                     <DialogDescription>Reserve a table for a customer</DialogDescription>
                   </DialogHeader>
-                  <ReservationForm
-                    formData={reservationForm}
-                    setFormData={setReservationForm}
-                    tables={tables.filter((t) => t.status === "available")}
-                    onSubmit={handleAddReservation}
-                    onCancel={() => {
-                      resetReservationForm()
-                      setIsReservationDialogOpen(false)
-                    }}
-                  />
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Customer Name</label>
+                      <Input
+                        value={reservationForm.customer_name}
+                        onChange={(e) => setReservationForm({...reservationForm, customer_name: e.target.value})}
+                        placeholder="Enter customer name"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Party Size</label>
+                      <Input
+                        type="number"
+                        value={reservationForm.party_size}
+                        onChange={(e) => setReservationForm({...reservationForm, party_size: e.target.value})}
+                        placeholder="Number of guests"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Table</label>
+                      <Select 
+                        value={reservationForm.table_id} 
+                        onValueChange={(value) => setReservationForm({...reservationForm, table_id: value})}
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a table" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {tables.filter((t) => t.status === "available").map((table) => (
+                            <SelectItem key={table.table_id} value={table.table_id.toString()}>
+                              Table {table.table_no} ({table.seats} seats)
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Reservation Time</label>
+                      <Input
+                        type="datetime-local"
+                        value={reservationForm.reservation_time}
+                        onChange={(e) => setReservationForm({...reservationForm, reservation_time: e.target.value})}
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Notes (Optional)</label>
+                      <Input
+                        value={reservationForm.notes}
+                        onChange={(e) => setReservationForm({...reservationForm, notes: e.target.value})}
+                        placeholder="Special requests or notes"
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setIsReservationDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleAddReservation}>
+                        Create Reservation
+                      </Button>
+                    </div>
+                  </div>
                 </DialogContent>
               </Dialog>
 
@@ -358,17 +336,35 @@ export default function TableManagement() {
                 <DialogContent>
                   <DialogHeader>
                     <DialogTitle>Add New Table</DialogTitle>
-                    <DialogDescription>Create a new table for the restaurant</DialogDescription>
+                    <DialogDescription>Create a new table in the restaurant</DialogDescription>
                   </DialogHeader>
-                  <TableForm
-                    formData={tableForm}
-                    setFormData={setTableForm}
-                    onSubmit={handleAddTable}
-                    onCancel={() => {
-                      resetTableForm()
-                      setIsAddTableDialogOpen(false)
-                    }}
-                  />
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Table Number</label>
+                      <Input
+                        value={tableForm.table_no}
+                        onChange={(e) => setTableForm({...tableForm, table_no: e.target.value})}
+                        placeholder="T1, T2, etc."
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-sm font-medium mb-1">Number of Seats</label>
+                      <Input
+                        type="number"
+                        value={tableForm.seats}
+                        onChange={(e) => setTableForm({...tableForm, seats: e.target.value})}
+                        placeholder="2, 4, 6, etc."
+                      />
+                    </div>
+                    <div className="flex justify-end gap-2">
+                      <Button variant="outline" onClick={() => setIsAddTableDialogOpen(false)}>
+                        Cancel
+                      </Button>
+                      <Button onClick={handleAddTable}>
+                        Add Table
+                      </Button>
+                    </div>
+                  </div>
                 </DialogContent>
               </Dialog>
             </div>
@@ -380,313 +376,217 @@ export default function TableManagement() {
         {/* Stats Cards */}
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <Card>
-            <CardContent className="flex items-center p-4">
-              <Users className="h-8 w-8 text-primary mr-3" />
-              <div>
-                <p className="text-2xl font-bold">{stats.total}</p>
-                <p className="text-xs text-muted-foreground">Total Tables</p>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Total Tables</CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">{stats.total}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardContent className="flex items-center p-4">
-              <CheckCircle className="h-8 w-8 text-green-500 mr-3" />
-              <div>
-                <p className="text-2xl font-bold">{stats.available}</p>
-                <p className="text-xs text-muted-foreground">Available</p>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Available</CardTitle>
+              <CheckCircle className="h-4 w-4 text-green-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-green-600">{stats.available}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardContent className="flex items-center p-4">
-              <AlertCircle className="h-8 w-8 text-red-500 mr-3" />
-              <div>
-                <p className="text-2xl font-bold">{stats.occupied}</p>
-                <p className="text-xs text-muted-foreground">Occupied</p>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Occupied</CardTitle>
+              <Users className="h-4 w-4 text-red-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-red-600">{stats.occupied}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardContent className="flex items-center p-4">
-              <Clock className="h-8 w-8 text-yellow-500 mr-3" />
-              <div>
-                <p className="text-2xl font-bold">{stats.reserved}</p>
-                <p className="text-xs text-muted-foreground">Reserved</p>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Reserved</CardTitle>
+              <Calendar className="h-4 w-4 text-yellow-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-yellow-600">{stats.reserved}</div>
             </CardContent>
           </Card>
-
           <Card>
-            <CardContent className="flex items-center p-4">
-              <Edit className="h-8 w-8 text-gray-500 mr-3" />
-              <div>
-                <p className="text-2xl font-bold">{stats.maintenance}</p>
-                <p className="text-xs text-muted-foreground">Maintenance</p>
-              </div>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">Maintenance</CardTitle>
+              <AlertCircle className="h-4 w-4 text-gray-600" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold text-gray-600">{stats.maintenance}</div>
             </CardContent>
           </Card>
         </div>
 
-        <Tabs defaultValue="floor-plan" className="space-y-6">
+        <Tabs defaultValue="floor-plan" className="space-y-4">
           <TabsList>
             <TabsTrigger value="floor-plan">Floor Plan</TabsTrigger>
-            <TabsTrigger value="sessions">
-              Active Sessions ({sessions.filter((s) => s.status === "active").length})
-            </TabsTrigger>
-            <TabsTrigger value="reservations">
-              Reservations ({reservations.filter((r) => r.status === "confirmed").length})
-            </TabsTrigger>
+            <TabsTrigger value="sessions">Active Sessions ({activeSessions.length})</TabsTrigger>
+            <TabsTrigger value="reservations">Reservations ({reservations.length})</TabsTrigger>
             <TabsTrigger value="analytics">Analytics</TabsTrigger>
           </TabsList>
 
-          <TabsContent value="floor-plan" className="space-y-6">
-            <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          <TabsContent value="floor-plan">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
               {tables.map((table) => (
-                <Card
-                  key={table.id}
-                  className={`cursor-pointer hover:shadow-md transition-shadow ${
-                    table.status === "occupied"
-                      ? "ring-2 ring-red-200"
-                      : table.status === "reserved"
-                        ? "ring-2 ring-yellow-200"
-                        : ""
-                  }`}
+                <Card 
+                  key={table.table_id}
+                  className={`cursor-pointer transition-all hover:shadow-md border-l-4 ${getStatusColor(table.status)}`}
                   onClick={() => setSelectedTable(table)}
                 >
-                  <CardContent className="flex flex-col items-center justify-center p-6">
-                    <div className="flex items-center gap-2 mb-2">
-                      <div className={`w-3 h-3 rounded-full ${getStatusColor(table.status)}`} />
-                      <div className="text-2xl font-bold">T{table.table_number}</div>
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center justify-between">
+                      <div className="text-2xl font-bold">T{table.table_no}</div>
+                      <Badge variant={getStatusVariant(table.status)}>
+                        {table.status}
+                      </Badge>
                     </div>
-                    <Badge variant={getStatusVariant(table.status)} className="mb-2 capitalize">
-                      {table.status}
-                    </Badge>
-                    <div className="text-sm text-muted-foreground text-center">
-                      <p>{table.capacity} seats</p>
-                      {table.location && <p>{table.location}</p>}
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-1 text-sm text-muted-foreground">
+                      <p>{table.seats} seats</p>
+                      {table.is_occupied && table.session_start_time && (
+                        <p className="text-xs">
+                          <Clock className="h-3 w-3 inline mr-1" />
+                          Since {new Date(table.session_start_time).toLocaleTimeString()}
+                        </p>
+                      )}
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
-
-            {/* Table Actions Dialog */}
-            <Dialog open={!!selectedTable} onOpenChange={() => setSelectedTable(null)}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>Table {selectedTable?.table_number} Actions</DialogTitle>
-                  <DialogDescription>Manage table status and operations</DialogDescription>
-                </DialogHeader>
-                {selectedTable && (
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4 text-sm">
-                      <div>
-                        <span className="font-medium">Capacity:</span> {selectedTable.capacity} seats
-                      </div>
-                      <div>
-                        <span className="font-medium">Location:</span> {selectedTable.location || "Not specified"}
-                      </div>
-                      <div>
-                        <span className="font-medium">Status:</span>
-                        <Badge variant={getStatusVariant(selectedTable.status)} className="ml-2 capitalize">
-                          {selectedTable.status}
-                        </Badge>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-2">
-                      {selectedTable.status === "available" && (
-                        <>
-                          <Button
-                            size="sm"
-                            onClick={() => {
-                              const customerName = prompt("Enter customer name:")
-                              if (customerName) {
-                                startTableSession(selectedTable.id, customerName)
-                                setSelectedTable(null)
-                              }
-                            }}
-                          >
-                            Start Session
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => {
-                              updateTableStatus(selectedTable.id, "reserved")
-                              setSelectedTable(null)
-                            }}
-                          >
-                            Reserve
-                          </Button>
-                        </>
-                      )}
-
-                      {selectedTable.status === "occupied" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            const activeSession = sessions.find(
-                              (s) => s.table_id === selectedTable.id && s.status === "active",
-                            )
-                            if (activeSession) {
-                              endTableSession(activeSession.id)
-                            }
-                            setSelectedTable(null)
-                          }}
-                        >
-                          End Session
-                        </Button>
-                      )}
-
-                      {selectedTable.status === "reserved" && (
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => {
-                            updateTableStatus(selectedTable.id, "available")
-                            setSelectedTable(null)
-                          }}
-                        >
-                          Cancel Reservation
-                        </Button>
-                      )}
-
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => {
-                          updateTableStatus(selectedTable.id, "maintenance")
-                          setSelectedTable(null)
-                        }}
-                      >
-                        Maintenance
-                      </Button>
-
-                      {selectedTable.status === "maintenance" && (
-                        <Button
-                          size="sm"
-                          onClick={() => {
-                            updateTableStatus(selectedTable.id, "available")
-                            setSelectedTable(null)
-                          }}
-                        >
-                          Mark Available
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                )}
-              </DialogContent>
-            </Dialog>
           </TabsContent>
 
-          <TabsContent value="sessions" className="space-y-4">
-            <div className="grid gap-4">
-              {sessions
-                .filter((s) => s.status === "active")
-                .map((session) => (
-                  <Card key={session.id}>
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <CardTitle className="flex items-center gap-2">
-                            <MapPin className="h-5 w-5" />
-                            Table {session.table_number} Session
-                          </CardTitle>
-                          <CardDescription>Started: {new Date(session.start_time).toLocaleString()}</CardDescription>
-                        </div>
-                        <Badge variant="default">Active</Badge>
+          <TabsContent value="sessions">
+            <div className="space-y-4">
+              {activeSessions.map((session) => (
+                <Card key={session.session_id}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">Session #{session.session_id}</CardTitle>
+                      <Badge variant="default">Active</Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium">Table:</span> T{session.table_no}
                       </div>
-                    </CardHeader>
-                    <CardContent>
-                      <div className="space-y-2 mb-4">
-                        <div className="flex justify-between">
-                          <span>Customers:</span>
-                          <span>{session.customer_names.join(", ")}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Orders:</span>
-                          <span>{session.total_orders}</span>
-                        </div>
-                        <div className="flex justify-between">
-                          <span>Revenue:</span>
-                          <span className="font-semibold">${session.total_revenue.toFixed(2)}</span>
-                        </div>
+                      <div>
+                        <span className="font-medium">Started:</span> {new Date(session.start_time).toLocaleString()}
                       </div>
-                      <div className="flex gap-2">
-                        <Button size="sm" variant="outline" onClick={() => endTableSession(session.id)}>
-                          End Session
-                        </Button>
-                        <Button size="sm" variant="ghost">
-                          View Details
-                        </Button>
+                      <div>
+                        <span className="font-medium">Active Orders:</span> {session.active_orders_count}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {activeSessions.length === 0 && (
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="text-center text-muted-foreground">
+                      <Clock className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <p>No active sessions at the moment</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
 
-          <TabsContent value="reservations" className="space-y-4">
-            <div className="grid gap-4">
-              {reservations
-                .filter((r) => r.status === "confirmed")
-                .map((reservation) => (
-                  <Card key={reservation.id}>
-                    <CardHeader>
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <CardTitle>
-                            Table {reservation.table_number} - {reservation.customer_name}
-                          </CardTitle>
-                          <CardDescription>
-                            {new Date(reservation.reservation_time).toLocaleString()} • Party of{" "}
-                            {reservation.party_size}
-                          </CardDescription>
-                        </div>
-                        <Badge variant="secondary">Confirmed</Badge>
+          <TabsContent value="reservations">
+            <div className="space-y-4">
+              {reservations.map((reservation) => (
+                <Card key={reservation.id}>
+                  <CardHeader>
+                    <div className="flex items-center justify-between">
+                      <CardTitle className="text-lg">{reservation.customer_name}</CardTitle>
+                      <Badge variant={reservation.status === "confirmed" ? "default" : "secondary"}>
+                        {reservation.status}
+                      </Badge>
+                    </div>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="font-medium">Table:</span> T{reservation.table_number}
                       </div>
-                    </CardHeader>
-                    <CardContent>
-                      {reservation.notes && (
-                        <p className="text-sm text-muted-foreground mb-4">Notes: {reservation.notes}</p>
-                      )}
-                      <div className="flex gap-2">
-                        <Button size="sm">Seat Customers</Button>
-                        <Button size="sm" variant="outline">
-                          Cancel Reservation
-                        </Button>
+                      <div>
+                        <span className="font-medium">Party Size:</span> {reservation.party_size}
                       </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      <div>
+                        <span className="font-medium">Time:</span> {new Date(reservation.reservation_time).toLocaleString()}
+                      </div>
+                      <div>
+                        <span className="font-medium">Notes:</span> {reservation.notes || "None"}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              ))}
+              {reservations.length === 0 && (
+                <Card>
+                  <CardContent className="pt-6">
+                    <div className="text-center text-muted-foreground">
+                      <Calendar className="h-12 w-12 mx-auto mb-2 opacity-50" />
+                      <p>No reservations at the moment</p>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           </TabsContent>
 
-          <TabsContent value="analytics" className="space-y-4">
-            <div className="grid md:grid-cols-2 gap-6">
+          <TabsContent value="analytics">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
                   <CardTitle>Table Utilization</CardTitle>
+                  <CardDescription>Current table status distribution</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
-                    <div className="flex justify-between">
-                      <span>Average Session Duration</span>
-                      <span className="font-semibold">1h 45m</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Available</span>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-green-500 h-2 rounded-full" 
+                            style={{width: `${stats.total > 0 ? (stats.available / stats.total) * 100 : 0}%`}}
+                          ></div>
+                        </div>
+                        <span className="text-sm w-8">{stats.available}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Table Turnover Rate</span>
-                      <span className="font-semibold">2.3x/day</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Occupied</span>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-red-500 h-2 rounded-full" 
+                            style={{width: `${stats.total > 0 ? (stats.occupied / stats.total) * 100 : 0}%`}}
+                          ></div>
+                        </div>
+                        <span className="text-sm w-8">{stats.occupied}</span>
+                      </div>
                     </div>
-                    <div className="flex justify-between">
-                      <span>Peak Hours</span>
-                      <span className="font-semibold">7-9 PM</span>
+                    <div className="flex justify-between items-center">
+                      <span className="text-sm">Reserved</span>
+                      <div className="flex items-center gap-2">
+                        <div className="w-16 bg-gray-200 rounded-full h-2">
+                          <div 
+                            className="bg-yellow-500 h-2 rounded-full" 
+                            style={{width: `${stats.total > 0 ? (stats.reserved / stats.total) * 100 : 0}%`}}
+                          ></div>
+                        </div>
+                        <span className="text-sm w-8">{stats.reserved}</span>
+                      </div>
                     </div>
                   </div>
                 </CardContent>
@@ -694,21 +594,28 @@ export default function TableManagement() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Revenue by Table Size</CardTitle>
+                  <CardTitle>Quick Stats</CardTitle>
+                  <CardDescription>Today&apos;s performance metrics</CardDescription>
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
                     <div className="flex justify-between">
-                      <span>2-seat tables</span>
-                      <span className="font-semibold">$1,247</span>
+                      <span className="text-sm">Total Tables</span>
+                      <span className="font-medium">{stats.total}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span>4-seat tables</span>
-                      <span className="font-semibold">$2,891</span>
+                      <span className="text-sm">Occupancy Rate</span>
+                      <span className="font-medium">
+                        {stats.total > 0 ? Math.round((stats.occupied / stats.total) * 100) : 0}%
+                      </span>
                     </div>
                     <div className="flex justify-between">
-                      <span>6+ seat tables</span>
-                      <span className="font-semibold">$1,654</span>
+                      <span className="text-sm">Active Sessions</span>
+                      <span className="font-medium">{activeSessions.length}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-sm">Pending Reservations</span>
+                      <span className="font-medium">{reservations.filter(r => r.status === "confirmed").length}</span>
                     </div>
                   </div>
                 </CardContent>
@@ -718,157 +625,5 @@ export default function TableManagement() {
         </Tabs>
       </div>
     </div>
-  )
-}
-
-// Table Form Component
-interface TableFormProps {
-  formData: {
-    table_number: string
-    capacity: string
-    location: string
-  }
-  setFormData: (data: any) => void
-  onSubmit: () => void
-  onCancel: () => void
-}
-
-function TableForm({ formData, setFormData, onSubmit, onCancel }: TableFormProps) {
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    onSubmit()
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Table Number</label>
-          <Input
-            type="number"
-            value={formData.table_number}
-            onChange={(e) => setFormData({ ...formData, table_number: e.target.value })}
-            placeholder="1"
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Capacity</label>
-          <Input
-            type="number"
-            value={formData.capacity}
-            onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-            placeholder="4"
-            required
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Location (Optional)</label>
-        <Input
-          value={formData.location}
-          onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-          placeholder="e.g., Window side, Center, Private corner"
-        />
-      </div>
-
-      <div className="flex justify-end gap-2 pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit">Add Table</Button>
-      </div>
-    </form>
-  )
-}
-
-// Reservation Form Component
-interface ReservationFormProps {
-  formData: {
-    table_id: string
-    customer_name: string
-    party_size: string
-    reservation_time: string
-    notes: string
-  }
-  setFormData: (data: any) => void
-  tables: Table[]
-  onSubmit: () => void
-  onCancel: () => void
-}
-
-function ReservationForm({ formData, setFormData, tables, onSubmit, onCancel }: ReservationFormProps) {
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    onSubmit()
-  }
-
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Customer Name</label>
-          <Input
-            value={formData.customer_name}
-            onChange={(e) => setFormData({ ...formData, customer_name: e.target.value })}
-            placeholder="John Doe"
-            required
-          />
-        </div>
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Party Size</label>
-          <Input
-            type="number"
-            value={formData.party_size}
-            onChange={(e) => setFormData({ ...formData, party_size: e.target.value })}
-            placeholder="2"
-            required
-          />
-        </div>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Table</label>
-        <Select value={formData.table_id} onValueChange={(value) => setFormData({ ...formData, table_id: value })}>
-          <SelectTrigger>
-            <SelectValue placeholder="Select a table" />
-          </SelectTrigger>
-          <SelectContent>
-            {tables.map((table) => (
-              <SelectItem key={table.id} value={table.id}>
-                Table {table.table_number} ({table.capacity} seats) - {table.location || "No location"}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Reservation Time</label>
-        <Input
-          type="datetime-local"
-          value={formData.reservation_time}
-          onChange={(e) => setFormData({ ...formData, reservation_time: e.target.value })}
-          required
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="text-sm font-medium">Notes (Optional)</label>
-        <Input
-          value={formData.notes}
-          onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
-          placeholder="Special requests or notes"
-        />
-      </div>
-
-      <div className="flex justify-end gap-2 pt-4">
-        <Button type="button" variant="outline" onClick={onCancel}>
-          Cancel
-        </Button>
-        <Button type="submit">Create Reservation</Button>
-      </div>
-    </form>
   )
 }
