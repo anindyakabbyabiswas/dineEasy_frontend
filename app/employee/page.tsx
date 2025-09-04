@@ -222,7 +222,7 @@ export default function EmployeePage() {
     <div className="min-h-screen">
       <div className="p-6 space-y-6">
         {/* Header */}
-        <header className="bg-gradient-to-r from-background via-background/95 to-card p-6 rounded-xl shadow-sm border border-border/50">
+        <header className="employee-glass-card p-6 rounded-xl shadow-sm">
           <div className="flex flex-col lg:flex-row justify-between gap-4">
             <div className="flex items-center gap-4">
               <Avatar className="h-16 w-16">
@@ -233,7 +233,7 @@ export default function EmployeePage() {
                 </AvatarFallback>
               </Avatar>
               <div>
-                <h1 className="text-3xl font-bold">
+                <h1 className="text-3xl font-bold employee-gradient-text">
                   Welcome, {employeeInfo?.name || (user?.name as string) || 'Employee'}
                 </h1>
                 <div className="flex items-center mt-2 space-x-3">
@@ -273,7 +273,7 @@ export default function EmployeePage() {
           <TabsContent value="overview">
             {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-              <Card className="overflow-hidden relative">
+              <Card className="employee-stat-card overflow-hidden relative">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex justify-between items-center">
                     <span>Orders Today</span>
@@ -299,7 +299,7 @@ export default function EmployeePage() {
                 </div>
               </Card>
 
-              <Card className="overflow-hidden relative">
+              <Card className="employee-stat-card overflow-hidden relative">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex justify-between items-center">
                     <span>In Progress</span>
@@ -325,7 +325,7 @@ export default function EmployeePage() {
                 </div>
               </Card>
 
-              <Card className="overflow-hidden relative">
+              <Card className="employee-stat-card overflow-hidden relative">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex justify-between items-center">
                     <span>Today&apos;s Revenue</span>
@@ -351,7 +351,7 @@ export default function EmployeePage() {
                 </div>
               </Card>
 
-              <Card className="overflow-hidden relative">
+              <Card className="employee-stat-card overflow-hidden relative">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-medium flex justify-between items-center">
                     <span>Table Occupancy</span>
@@ -384,7 +384,7 @@ export default function EmployeePage() {
 
             {/* Employee Profile Section */}
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mb-6">
-              <Card className="lg:col-span-1">
+              <Card className="employee-glass-card lg:col-span-1">
                 <CardHeader className="pb-4">
                   <div className="flex items-center justify-between">
                     <CardTitle className="text-lg">My Profile</CardTitle>
@@ -509,12 +509,19 @@ export default function EmployeePage() {
 
               <div className="lg:col-span-3 space-y-6">
                 {/* Quick Actions Card */}
-                <Card>
+                <Card className="employee-glass-card">
                   <CardHeader>
-                    <CardTitle className="text-lg">Quick Actions</CardTitle>
+                    <CardTitle className="employee-gradient-text text-lg">Quick Actions</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                    <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+                      <Button
+                        className="h-20 flex flex-col gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+                        onClick={() => router.push('/employee/create-order')}
+                      >
+                        <ArrowUpRight className="h-6 w-6" />
+                        <span className="text-sm">Create Order</span>
+                      </Button>
                       <Button
                         variant="outline"
                         className="h-20 flex flex-col gap-2"
@@ -555,9 +562,9 @@ export default function EmployeePage() {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               {/* Popular Dishes */}
-              <Card className="lg:col-span-1">
+              <Card className="employee-glass-card lg:col-span-1">
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-lg">Popular Items Today</CardTitle>
+                  <CardTitle className="employee-gradient-text text-lg">Popular Items Today</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   {stats.popularDishes.map((dish, index) => (
@@ -573,10 +580,10 @@ export default function EmployeePage() {
               </Card>
 
               {/* Recent Orders */}
-              <Card className="lg:col-span-2">
+              <Card className="employee-glass-card lg:col-span-2">
                 <CardHeader className="pb-2">
                   <div className="flex justify-between">
-                    <CardTitle className="text-lg">Recent Orders</CardTitle>
+                    <CardTitle className="text-lg employee-gradient-text">Recent Orders</CardTitle>
                     <Button variant="ghost" size="sm" className="gap-1 text-sm text-muted-foreground">
                       View All <ArrowUpRight className="h-3 w-3" />
                     </Button>
@@ -608,7 +615,7 @@ export default function EmployeePage() {
                           {order.status}
                         </Badge>
                       </div>
-                      <div>${order.amount.toFixed(2)}</div>
+                      <div>৳{order.amount.toFixed(2)}</div>
                       <div className="text-muted-foreground">{order.time}</div>
                     </div>
                   ))}

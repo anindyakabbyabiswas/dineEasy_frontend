@@ -182,7 +182,7 @@ export function PaymentManagement({ userRole }: PaymentManagementProps) {
               <span className="text-sm text-muted-foreground">Total Revenue</span>
             </div>
             <p className="text-2xl font-bold text-green-600">
-              ${totalRevenue.toFixed(2)}
+              ৳{totalRevenue.toFixed(2)}
             </p>
           </CardContent>
         </Card>
@@ -194,7 +194,7 @@ export function PaymentManagement({ userRole }: PaymentManagementProps) {
               <span className="text-sm text-muted-foreground">Pending</span>
             </div>
             <p className="text-2xl font-bold text-yellow-600">
-              ${pendingAmount.toFixed(2)}
+              ৳{pendingAmount.toFixed(2)}
             </p>
           </CardContent>
         </Card>
@@ -206,7 +206,7 @@ export function PaymentManagement({ userRole }: PaymentManagementProps) {
               <span className="text-sm text-muted-foreground">Refunded</span>
             </div>
             <p className="text-2xl font-bold text-blue-600">
-              ${refundedAmount.toFixed(2)}
+              ৳{refundedAmount.toFixed(2)}
             </p>
           </CardContent>
         </Card>
@@ -319,7 +319,7 @@ export function PaymentManagement({ userRole }: PaymentManagementProps) {
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className="text-xl font-bold text-primary">
-                        ${payment.amount.toFixed(2)}
+                        ৳{payment.amount.toFixed(2)}
                       </p>
                       <Badge className={`${getStatusColor(payment.status)} text-white`}>
                         {payment.status.charAt(0).toUpperCase() + payment.status.slice(1)}

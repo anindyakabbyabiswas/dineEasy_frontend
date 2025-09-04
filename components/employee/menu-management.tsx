@@ -341,7 +341,7 @@ export function MenuManagement({ userRole }: MenuManagementProps) {
                         <p className="text-sm text-muted-foreground mb-2">{item.description}</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-2xl font-bold text-primary">${item.price.toFixed(2)}</p>
+                        <p className="text-2xl font-bold text-primary">৳{item.price.toFixed(2)}</p>
                         <div className="flex items-center gap-2 mt-1">
                           <Badge className={`${getCategoryColor(item.category)} text-white text-xs`}>
                             {item.category}
@@ -479,7 +479,7 @@ export function MenuManagement({ userRole }: MenuManagementProps) {
               
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-medium">Price ($)</label>
+                  <label className="text-sm font-medium">Price (৳)</label>
                   <Input
                     type="number"
                     step="0.01"

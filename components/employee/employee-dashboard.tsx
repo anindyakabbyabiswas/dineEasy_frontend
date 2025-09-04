@@ -265,7 +265,7 @@ export function EmployeeDashboard({ currentUser, dashboardStats }: EmployeeDashb
                 <div className="flex justify-between items-center">
                   <span className="text-sm text-muted-foreground">Avg Order Value</span>
                   <span className="font-semibold">
-                    ${dashboardStats?.revenue_stats.average_order_value?.toFixed(2) || "0.00"}
+                    ৳{dashboardStats?.revenue_stats.average_order_value?.toFixed(2) || "0.00"}
                   </span>
                 </div>
               </CardContent>
@@ -377,7 +377,7 @@ export function EmployeeDashboard({ currentUser, dashboardStats }: EmployeeDashb
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="text-xl font-bold text-primary">${item.price}</span>
+                      <span className="text-xl font-bold text-primary">৳{item.price}</span>
                       <Badge variant={item.available ? "default" : "secondary"}>
                         {item.available ? "Available" : "Unavailable"}
                       </Badge>
@@ -451,7 +451,7 @@ export function EmployeeDashboard({ currentUser, dashboardStats }: EmployeeDashb
                       </p>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="text-xl font-bold text-primary">${payment.amount}</span>
+                      <span className="text-xl font-bold text-primary">৳{payment.amount}</span>
                       <Badge className={`${getPaymentStatusColor(payment.status)} text-white`}>
                         {payment.status}
                       </Badge>
@@ -485,13 +485,13 @@ export function EmployeeDashboard({ currentUser, dashboardStats }: EmployeeDashb
                     <div className="flex justify-between">
                       <span>Revenue</span>
                       <span className="font-semibold">
-                        ${dashboardStats?.revenue_stats.today_revenue?.toFixed(2) || "0.00"}
+                        ৳{dashboardStats?.revenue_stats.today_revenue?.toFixed(2) || "0.00"}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span>Average Order Value</span>
                       <span className="font-semibold">
-                        ${dashboardStats?.revenue_stats.average_order_value?.toFixed(2) || "0.00"}
+                        ৳{dashboardStats?.revenue_stats.average_order_value?.toFixed(2) || "0.00"}
                       </span>
                     </div>
                   </div>

@@ -4,7 +4,7 @@ import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { 
   ChefHat, Menu, X, Home, Settings, LogOut, Building2, 
-  CreditCard, Truck, ClipboardList
+  CreditCard, Truck, ClipboardList, Activity, Users
 } from "lucide-react"
 import { useRouter, usePathname } from "next/navigation"
 import { ThemeToggle } from "@/components/theme-toggle"
@@ -12,6 +12,14 @@ import { useAuth } from "@/hooks/use-auth"
 import { AuthGuard } from "@/components/auth-guard"
 import type React from "react"
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip"
+import "@/styles/employee-dashboard.css"
+
+interface MenuItem {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  href: string
+  badge: number | null
+}
 
 export default function EmployeeLayout({
   children,
@@ -23,21 +31,23 @@ export default function EmployeeLayout({
   const pathname = usePathname()
   const { logout, user } = useAuth()
   
-  const menuItems = [
+  const menuItems: MenuItem[] = [
     { icon: Home, label: "Dashboard", href: "/employee", badge: null },
     { icon: ClipboardList, label: "Orders", href: "/employee/orders", badge: 5 },
     { icon: ChefHat, label: "Menu", href: "/employee/menu", badge: null },
     { icon: Building2, label: "Tables", href: "/employee/tables", badge: null },
     { icon: CreditCard, label: "Payments", href: "/employee/payments", badge: 2 },
+    { icon: Users, label: "Employee Management", href: "/employee/employee-management", badge: null },
     { icon: Truck, label: "Delivery", href: "/employee/delivery", badge: null },
+    { icon: Activity, label: "Login Activity", href: "/employee/login-activity", badge: null },
     { icon: Settings, label: "Settings", href: "/employee/settings", badge: null },
   ];
 
   return (
     <AuthGuard requiredRole={['admin', 'manager', 'chef', 'waiter']}>
-      <div className="min-h-screen flex">
+      <div className="min-h-screen flex employee-liquid-gradient">
         <aside
-          className={`${isMenuMinimized ? "w-16" : "w-72"} transition-all duration-300 border-r border-border/30 flex flex-col fixed h-full z-30 bg-card`}
+          className={`${isMenuMinimized ? "w-16" : "w-72"} transition-all duration-300 border-r border-border/30 flex flex-col fixed h-full z-30 employee-nav-glass`}
         >
           <div className="p-4 border-b border-border/30">
             <div className="flex items-center justify-between">
@@ -72,6 +82,13 @@ export default function EmployeeLayout({
           <nav className="flex-1 p-4">
             <div className="space-y-2">
               {menuItems.filter(item => {
+                // Admin-only features
+                if (item.href === '/employee/delivery' || 
+                    item.href === '/employee/login-activity' || 
+                    item.href === '/employee/employee-management') {
+                  return user?.role === 'admin';
+                }
+                
                 // Filter based on user role
                 if (user?.role === 'admin') return true;
                 if (user?.role === 'chef' && (item.href === '/employee/menu' || item.href === '/employee')) {
@@ -81,7 +98,9 @@ export default function EmployeeLayout({
                   return true;
                 }
                 if (user?.role === 'manager') {
-                  return true;
+                  return item.href !== '/employee/delivery' && 
+                         item.href !== '/employee/login-activity' && 
+                         item.href !== '/employee/employee-management';
                 }
                 return false;
               }).map((item) => (

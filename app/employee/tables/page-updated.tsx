@@ -257,7 +257,7 @@ export default function TableManagement() {
                     New Reservation
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="employee-dialog-content">
                   <DialogHeader>
                     <DialogTitle>Create Reservation</DialogTitle>
                     <DialogDescription>Reserve a table for a customer</DialogDescription>
@@ -333,7 +333,7 @@ export default function TableManagement() {
                     Add Table
                   </Button>
                 </DialogTrigger>
-                <DialogContent>
+                <DialogContent className="employee-dialog-content">
                   <DialogHeader>
                     <DialogTitle>Add New Table</DialogTitle>
                     <DialogDescription>Create a new table in the restaurant</DialogDescription>

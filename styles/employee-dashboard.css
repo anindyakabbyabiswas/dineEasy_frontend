@@ -1,0 +1,351 @@
+/* Employee Dashboard Specific Styles */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+/* Employee Dashboard Gradient Background */
+.employee-liquid-gradient {
+  background: linear-gradient(135deg, 
+    rgba(34, 197, 94, 0.12) 0%, 
+    rgba(59, 130, 246, 0.08) 25%, 
+    rgba(168, 85, 247, 0.06) 50%, 
+    rgba(245, 158, 11, 0.08) 75%, 
+    rgba(239, 68, 68, 0.12) 100%);
+  background-size: 300% 300%;
+  animation: employeeLiquidFlow 10s ease-in-out infinite;
+  min-height: 100vh;
+  position: relative;
+}
+
+.dark .employee-liquid-gradient {
+  background: linear-gradient(135deg, 
+    rgba(34, 197, 94, 0.25) 0%, 
+    rgba(59, 130, 246, 0.2) 25%, 
+    rgba(168, 85, 247, 0.15) 50%, 
+    rgba(245, 158, 11, 0.2) 75%, 
+    rgba(239, 68, 68, 0.25) 100%);
+}
+
+@keyframes employeeLiquidFlow {
+  0%, 100% { background-position: 0% 50%; }
+  25% { background-position: 100% 0%; }
+  50% { background-position: 100% 100%; }
+  75% { background-position: 0% 100%; }
+}
+
+/* Employee Dashboard Floating Orbs */
+.employee-liquid-gradient::before,
+.employee-liquid-gradient::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  z-index: -1;
+  animation: float 6s ease-in-out infinite;
+}
+
+.employee-liquid-gradient::before {
+  top: 10%;
+  right: 15%;
+  width: 300px;
+  height: 300px;
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.1) 0%, transparent 70%);
+  animation-delay: -2s;
+}
+
+.employee-liquid-gradient::after {
+  bottom: 15%;
+  left: 10%;
+  width: 250px;
+  height: 250px;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.08) 0%, transparent 70%);
+  animation-delay: -4s;
+}
+
+.dark .employee-liquid-gradient::before {
+  background: radial-gradient(circle, rgba(34, 197, 94, 0.2) 0%, transparent 70%);
+}
+
+.dark .employee-liquid-gradient::after {
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.15) 0%, transparent 70%);
+}
+
+@keyframes float {
+  0%, 100% { transform: translateY(0px) scale(1); }
+  50% { transform: translateY(-20px) scale(1.05); }
+}
+
+/* Employee Dashboard Glass Cards */
+.employee-glass-card {
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 16px;
+  box-shadow: 
+    0 10px 40px rgba(34, 197, 94, 0.08),
+    0 4px 16px rgba(0, 0, 0, 0.04),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: #0f172a;
+}
+
+.employee-glass-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 
+    0 20px 60px rgba(34, 197, 94, 0.12),
+    0 8px 24px rgba(0, 0, 0, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.92);
+  border-color: rgba(34, 197, 94, 0.3);
+}
+
+.dark .employee-glass-card {
+  background: rgba(15, 23, 42, 0.88);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  box-shadow: 
+    0 10px 40px rgba(0, 0, 0, 0.4),
+    0 4px 16px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  color: #f9fafb;
+}
+
+.dark .employee-glass-card:hover {
+  box-shadow: 
+    0 20px 60px rgba(0, 0, 0, 0.5),
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  background: rgba(15, 23, 42, 0.92);
+  border-color: rgba(34, 197, 94, 0.35);
+}
+
+/* Employee Dashboard Gradient Text */
+.employee-gradient-text {
+  background: linear-gradient(45deg, #22c55e, #3b82f6, #8b5cf6);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: employeeTextFlow 4s ease-in-out infinite;
+  font-weight: 600;
+}
+
+.dark .employee-gradient-text {
+  background: linear-gradient(45deg, #22c55e, #facc15, #f59e0b, #ec4899);
+  background-size: 200% 200%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes employeeTextFlow {
+  0%, 100% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+}
+
+/* Employee Dashboard Dialog Styles */
+.employee-dialog-content {
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  background: rgba(255, 255, 255, 0.92);
+  border: 2px solid rgba(34, 197, 94, 0.2);
+  border-radius: 20px;
+  box-shadow: 
+    0 25px 80px rgba(34, 197, 94, 0.15),
+    0 10px 40px rgba(0, 0, 0, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dark .employee-dialog-content {
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid rgba(34, 197, 94, 0.3);
+  box-shadow: 
+    0 25px 80px rgba(0, 0, 0, 0.6),
+    0 10px 40px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Employee Dialog Header */
+.employee-dialog-header {
+  background: linear-gradient(135deg, 
+    rgba(34, 197, 94, 0.9) 0%, 
+    rgba(59, 130, 246, 0.8) 100%);
+  margin: -24px -24px 24px -24px;
+  padding: 24px;
+  border-radius: 20px 20px 0 0;
+  color: white;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.dark .employee-dialog-header {
+  background: linear-gradient(135deg, 
+    rgba(34, 197, 94, 0.8) 0%, 
+    rgba(59, 130, 246, 0.7) 50%,
+    rgba(168, 85, 247, 0.6) 100%);
+}
+
+/* Employee Dashboard Button Styles */
+.employee-primary-btn {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  border: none;
+  box-shadow: 
+    0 4px 16px rgba(34, 197, 94, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: white;
+}
+
+.employee-primary-btn:hover {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  box-shadow: 
+    0 8px 24px rgba(34, 197, 94, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.employee-secondary-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border: none;
+  box-shadow: 
+    0 4px 16px rgba(59, 130, 246, 0.3),
+    0 2px 8px rgba(0, 0, 0, 0.1);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  color: white;
+}
+
+.employee-secondary-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+  box-shadow: 
+    0 8px 24px rgba(59, 130, 246, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+/* Employee Dashboard Navigation */
+.employee-nav-glass {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.9);
+  border-right: 1px solid rgba(34, 197, 94, 0.15);
+  box-shadow: 
+    4px 0 20px rgba(34, 197, 94, 0.05),
+    0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.dark .employee-nav-glass {
+  background: rgba(15, 23, 42, 0.9);
+  border-right: 1px solid rgba(34, 197, 94, 0.2);
+  box-shadow: 
+    4px 0 20px rgba(0, 0, 0, 0.3),
+    0 0 0 1px rgba(255, 255, 255, 0.05);
+}
+
+/* Employee Dashboard Stat Cards */
+.employee-stat-card {
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.15);
+  border-radius: 16px;
+  box-shadow: 
+    0 8px 32px rgba(34, 197, 94, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  position: relative;
+}
+
+.employee-stat-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #22c55e, #3b82f6, #8b5cf6);
+  opacity: 0.6;
+}
+
+.employee-stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 
+    0 16px 48px rgba(34, 197, 94, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.9);
+}
+
+.dark .employee-stat-card {
+  background: rgba(15, 23, 42, 0.85);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.3),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.dark .employee-stat-card:hover {
+  box-shadow: 
+    0 16px 48px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  background: rgba(15, 23, 42, 0.9);
+}
+
+/* Employee Dashboard Form Elements */
+.employee-input-glass {
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  background: rgba(255, 255, 255, 0.8);
+  border: 1px solid rgba(34, 197, 94, 0.2);
+  border-radius: 12px;
+  box-shadow: 
+    0 4px 16px rgba(34, 197, 94, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.employee-input-glass:focus {
+  outline: none;
+  border-color: rgba(34, 197, 94, 0.4);
+  box-shadow: 
+    0 8px 24px rgba(34, 197, 94, 0.1),
+    0 0 0 3px rgba(34, 197, 94, 0.1),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+.dark .employee-input-glass {
+  background: rgba(15, 23, 42, 0.8);
+  border: 1px solid rgba(34, 197, 94, 0.25);
+  color: #f9fafb;
+  box-shadow: 
+    0 4px 16px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+.dark .employee-input-glass:focus {
+  border-color: rgba(34, 197, 94, 0.5);
+  box-shadow: 
+    0 8px 24px rgba(0, 0, 0, 0.3),
+    0 0 0 3px rgba(34, 197, 94, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Responsive Adjustments */
+@media (max-width: 768px) {
+  .employee-liquid-gradient::before,
+  .employee-liquid-gradient::after {
+    width: 200px;
+    height: 200px;
+  }
+  
+  .employee-glass-card {
+    border-radius: 12px;
+  }
+  
+  .employee-dialog-content {
+    border-radius: 16px;
+    margin: 16px;
+    max-width: calc(100vw - 32px);
+  }
+}
+
+/* Smooth Transitions for Theme Changes */
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+}

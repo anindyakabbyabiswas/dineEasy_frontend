@@ -479,7 +479,7 @@ export default function ComprehensiveTableManagement() {
                   Find Available
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="employee-dialog-content">
                 <DialogHeader>
                   <DialogTitle>Search Available Tables</DialogTitle>
                   <DialogDescription>
@@ -521,7 +521,7 @@ export default function ComprehensiveTableManagement() {
                   Add Table
                 </Button>
               </DialogTrigger>
-              <DialogContent>
+              <DialogContent className="employee-dialog-content">
                 <DialogHeader>
                   <DialogTitle>Create New Table</DialogTitle>
                   <DialogDescription>
@@ -925,7 +925,7 @@ export default function ComprehensiveTableManagement() {
 
         {/* Edit Table Dialog */}
         <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
-          <DialogContent>
+          <DialogContent className="employee-dialog-content">
             <DialogHeader>
               <DialogTitle>Edit Table</DialogTitle>
               <DialogDescription>
@@ -984,7 +984,7 @@ export default function ComprehensiveTableManagement() {
 
         {/* Bulk Update Dialog */}
         <Dialog open={bulkUpdateDialogOpen} onOpenChange={setBulkUpdateDialogOpen}>
-          <DialogContent>
+          <DialogContent className="employee-dialog-content">
             <DialogHeader>
               <DialogTitle>Bulk Update Tables</DialogTitle>
               <DialogDescription>
@@ -1052,7 +1052,7 @@ export default function ComprehensiveTableManagement() {
                   </div>
                   <div>
                     <h4 className="font-semibold">Revenue</h4>
-                    <p>${sessionDetails[selectedSessionId].total_revenue}</p>
+                    <p>৳{sessionDetails[selectedSessionId].total_revenue}</p>
                   </div>
                 </div>
                 

@@ -1,35 +1,30 @@
 "use client"
 
-import { useState, useEffect } from "react"
+import { useState, useEffect, useCallback } from "react"
 import { configureApiClient } from "@/lib/api-client"
+import { useAuth } from "@/hooks/use-auth"
 import { 
   EmployeeService, 
   EmployeeType,
   EmployeeStatus,
   type EmployeeListResponse,
-  type EmployeeInfoResponse,
-  type EmployeeFullUpdateRequest,
   type CreateEmployeeRequest,
   type EmployeeBasicUpdateRequest,
-  type EmployeeStatusUpdateRequest,
-  OpenAPI
+  type EmployeeFullUpdateRequest
 } from "@/lib/generated-api"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
 import { Dialog } from "@/components/ui/dialog"
 import { 
-  Users, 
   UserPlus, 
-  AlertTriangle,
   RefreshCw,
   XCircle,
-  Settings,
   Shield,
   UserX,
   Edit
 } from "lucide-react"
-import { EmployeeManagementDialog } from "./employee-management-dialog"
+import { EmployeeManagementDialog } from "../employee-management-dialog"
 import { toast } from "@/hooks/use-toast"
 
 export function EmployeeManagementDashboard() {
@@ -39,24 +34,24 @@ export function EmployeeManagementDashboard() {
   const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false)
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeListResponse | null>(null)
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false)
+  const { isAuthenticated } = useAuth()
 
   // Load employees
-  const loadEmployees = async () => {
+  const loadEmployees = useCallback(async () => {
+    if (!isAuthenticated) {
+      setApiError('Authentication required. Please log in.')
+      setEmployees([])
+      setIsLoading(false)
+      return
+    }
+
     try {
       setIsLoading(true)
       setApiError(null)
       
-      // Configure API client and check token
+      // Configure API client
       configureApiClient()
-      const token = localStorage.getItem('employee_access_token')
-      console.log('Employee token exists:', !!token)
       
-      if (!token) {
-        setApiError('Authentication required. Please log in as an employee.')
-        setEmployees([])
-        return
-      }
-
       console.log('Loading employee data...')
       const response = await EmployeeService.getEmployeesListEmployeeListGet()
       console.log('Employees loaded:', response.length)
@@ -74,12 +69,12 @@ export function EmployeeManagementDashboard() {
     } finally {
       setIsLoading(false)
     }
-  }
+  }, [isAuthenticated])
 
   // Load data on mount
   useEffect(() => {
     loadEmployees()
-  }, [])
+  }, [loadEmployees])
 
   // Create employee
   const handleCreateEmployee = async (data: CreateEmployeeRequest) => {
@@ -88,13 +83,15 @@ export function EmployeeManagementDashboard() {
       
       // Based on employee type, call the appropriate creation endpoint
       const isAdminOrManager = data.employee_type === EmployeeType.ADMIN || data.employee_type === EmployeeType.MANAGER
-      const response = isAdminOrManager 
-        ? await EmployeeService.createAdminOrManagerEmployeeCreateAdminManagerPost(data)
-        : await EmployeeService.createStaffEmployeeCreateStaffPost(data)
+      if (isAdminOrManager) {
+        await EmployeeService.createAdminOrManagerEmployeeCreateAdminManagerPost(data)
+      } else {
+        await EmployeeService.createStaffEmployeeCreateStaffPost(data)
+      }
       
       toast({
         title: "Success",
-        description: `Employee ${response.name} created successfully`,
+        description: "Employee created successfully",
         variant: "default"
       })
       
@@ -114,7 +111,7 @@ export function EmployeeManagementDashboard() {
   const handleUpdateEmployee = async (userId: string, data: EmployeeBasicUpdateRequest) => {
     try {
       configureApiClient()
-      await EmployeeService.updateEmployeeByIdEmployeeUserIdPut(userId, data)
+      await EmployeeService.updateEmployeeFullByIdEmployeeFullUserIdPut(userId, data as EmployeeFullUpdateRequest)
       
       toast({
         title: "Success",
@@ -140,38 +137,6 @@ export function EmployeeManagementDashboard() {
     try {
       configureApiClient()
       await EmployeeService.updateEmployeeStatusByIdEmployeeStatusUserIdPut(userId, {
-        status: EmployeeStatus.INACTIVE
-
-  // Update employee
-  const handleUpdateEmployee = async (userId: string, data: EmployeeBasicUpdateRequest) => {
-    try {
-      configureApiClient()
-      await EmployeeService.updateEmployeeEmployeeIdPatch(userId, data)
-      
-      toast({
-        title: "Success",
-        description: "Employee updated successfully",
-        variant: "default"
-      })
-      
-      setIsEditDialogOpen(false)
-      setSelectedEmployee(null)
-      loadEmployees() // Refresh list
-    } catch (error) {
-      console.error('Failed to update employee:', error)
-      toast({
-        title: "Error",
-        description: "Failed to update employee",
-        variant: "destructive"
-      })
-    }
-  }
-
-  // Deactivate employee
-  const handleDeactivateEmployee = async (userId: string) => {
-    try {
-      configureApiClient()
-      await EmployeeService.updateEmployeeStatusEmployeeStatusEmployeeIdPatch(userId, {
         status: EmployeeStatus.INACTIVE
       })
       
@@ -300,8 +265,7 @@ export function EmployeeManagementDashboard() {
         <EmployeeManagementDialog 
           isOpen={isCreateDialogOpen}
           onClose={() => setIsCreateDialogOpen(false)}
-          onSubmit={handleCreateEmployee}
-          mode="create"
+          onCreateEmployee={handleCreateEmployee}
         />
       </Dialog>
 
@@ -314,9 +278,7 @@ export function EmployeeManagementDashboard() {
               setIsEditDialogOpen(false)
               setSelectedEmployee(null)
             }}
-            onSubmit={(data: EmployeeBasicUpdateRequest) => handleUpdateEmployee(selectedEmployee.user_id, data)}
-            mode="edit"
-            employee={selectedEmployee}
+            onCreateEmployee={(data: CreateEmployeeRequest) => handleUpdateEmployee(selectedEmployee.user_id, data as EmployeeBasicUpdateRequest)}
           />
         </Dialog>
       )}
